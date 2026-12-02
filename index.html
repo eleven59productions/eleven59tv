@@ -1651,19 +1651,21 @@ coin.addEventListener("pointerup",e=>{if(!e.target.closest(".links")&&movement.a
 const ambient=document.getElementById("ambient"),listen=document.getElementById("listen"),status=document.getElementById("listen-status");
 const documentary=document.getElementById("documentary");
 let documentaryPlayer;
+let listenRequested=false;
 function videoCommand(func,...args){
   if(documentaryPlayer&&typeof documentaryPlayer[func]==="function") documentaryPlayer[func](...args);
   else documentary.contentWindow?.postMessage(JSON.stringify({event:"command",func,args}),"https://www.youtube.com");
 }
 window.onYouTubeIframeAPIReady=function(){
-  documentaryPlayer=new YT.Player("documentary",{events:{onReady(event){event.target.setVolume(50);}}});
+  documentaryPlayer=new YT.Player("documentary",{events:{onReady(event){event.target.setVolume(50);if(listenRequested){event.target.unMute();event.target.playVideo();}}}});
 };
 const youtubeApi=document.createElement("script");
 youtubeApi.src="https://www.youtube.com/iframe_api";
 document.head.appendChild(youtubeApi);
 listen.addEventListener("click",async()=>{
   if(!ambient.paused){ambient.pause();listen.textContent="listen";listen.setAttribute("aria-pressed","false");return;}
-  videoCommand("mute");videoCommand("playVideo");
+  listenRequested=true;
+  videoCommand("setVolume",50);videoCommand("unMute");videoCommand("playVideo");
   try{await ambient.play();listen.textContent="pause";listen.setAttribute("aria-pressed","true");status.hidden=true;}
   catch(e){status.textContent="Soundtrack not available yet.";status.hidden=false;}
 });
