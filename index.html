@@ -1664,7 +1664,7 @@ function frame(now){updateMovement(now);if(movement.active||movement.returning){
 requestAnimationFrame(frame);
 coin.addEventListener("pointerup",e=>{if(!e.target.closest(".links")&&movement.active)beginReturnToHome();});
 const ambient=document.getElementById("ambient"),listen=document.getElementById("listen"),status=document.getElementById("listen-status");
-const THEME_VOLUME=0.38390625;
+const THEME_VOLUME=0.268734375;
 ambient.volume=THEME_VOLUME;
 const mobileAudio=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
 let themeContext,themeBuffer,themeSource,themeLoad;
