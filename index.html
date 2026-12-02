@@ -1664,7 +1664,7 @@ function frame(now){updateMovement(now);if(movement.active||movement.returning){
 requestAnimationFrame(frame);
 coin.addEventListener("pointerup",e=>{if(!e.target.closest(".links")&&movement.active)beginReturnToHome();});
 const ambient=document.getElementById("ambient"),listen=document.getElementById("listen"),status=document.getElementById("listen-status");
-ambient.volume=0.65;
+ambient.volume=0.4875;
 const documentary=document.getElementById("documentary");
 let documentaryPlayer;
 let listenRequested=false;
