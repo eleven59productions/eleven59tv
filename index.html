@@ -124,7 +124,7 @@ a,a:link,a:visited,a:hover,a:active,a:focus-visible,.links button,.links button:
 </style></head><body>
 <div class="top-bar show" id="top-bar"><button class="top-trigger ready" id="date-trigger" aria-label="Toggle horizontal movement" aria-pressed="false"></button><button class="top-trigger ready" id="location-trigger" aria-label="Toggle diagonal movement" aria-pressed="false">LOS ANGELES</button><button class="top-trigger ready" id="time-trigger" aria-label="Toggle vertical movement" aria-pressed="false"></button></div>
 <div class="center"><div class="player-home"><h1 class="film-title"><a href="https://en.wikipedia.org/wiki/Frownland_(film)" target="_blank" rel="noopener noreferrer">Frownland (2007) - dir. Ronald Bronstein</a></h1><div id="player"><iframe id="documentary" title="Frownland (2007)" src="https://www.youtube.com/embed/3K0VVbe17hQ?autoplay=1&amp;mute=1&amp;start=40&amp;cc_load_policy=0&amp;playsinline=1&amp;enablejsapi=1" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div><div class="links"><a href="https://eleven59.com/">eleven59.com</a><button type="button" id="listen" aria-pressed="false">listen</button></div><p id="listen-status" role="status" hidden></p></div></div>
-<audio id="ambient" loop preload="metadata" playsinline webkit-playsinline src="ambient.mp3"></audio>
+<audio id="ambient" loop preload="auto" playsinline webkit-playsinline src="ambient.mp3"></audio>
 <script>
 const coin=document.getElementById("player"),dateTrigger=document.getElementById("date-trigger"),locationTrigger=document.getElementById("location-trigger"),timeTrigger=document.getElementById("time-trigger");
 const siteEntered=true,reducedMotion=matchMedia("(prefers-reduced-motion: reduce)");
@@ -1685,8 +1685,24 @@ window.onYouTubeIframeAPIReady=function(){
 const youtubeApi=document.createElement("script");
 youtubeApi.src="https://www.youtube.com/iframe_api";
 document.head.appendChild(youtubeApi);
+// Attempt audible autoplay; browsers that block it can unlock on interaction.
+function tryThemeAutoplay(){
+  if(!ambient.paused)return;
+  startTheme().catch(()=>{});
+}
+tryThemeAutoplay();
+function unlockTheme(event){
+  if(event.target.closest?.("#listen"))return;
+  if(!ambient.paused)return;
+  startTheme().then(()=>{
+    document.removeEventListener("click",unlockTheme,true);
+    document.removeEventListener("keydown",unlockTheme,true);
+  }).catch(()=>{});
+}
+document.addEventListener("click",unlockTheme,true);
+document.addEventListener("keydown",unlockTheme,true);
 listen.addEventListener("click",async()=>{
-  if(listenRequested){listenRequested=false;ambient.pause();videoCommand("pauseVideo");listen.textContent="listen";listen.setAttribute("aria-pressed","false");status.hidden=true;return;}
+  if(listenRequested){listenRequested=false;document.removeEventListener("click",unlockTheme,true);document.removeEventListener("keydown",unlockTheme,true);ambient.pause();videoCommand("pauseVideo");listen.textContent="listen";listen.setAttribute("aria-pressed","false");status.hidden=true;return;}
   listenRequested=true;
   const themePlayback=startTheme();
   videoCommand("setVolume",75);videoCommand("unMute");videoCommand("playVideo");
