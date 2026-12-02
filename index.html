@@ -1663,10 +1663,10 @@ const youtubeApi=document.createElement("script");
 youtubeApi.src="https://www.youtube.com/iframe_api";
 document.head.appendChild(youtubeApi);
 listen.addEventListener("click",async()=>{
-  if(!ambient.paused){ambient.pause();listen.textContent="listen";listen.setAttribute("aria-pressed","false");return;}
+  if(listenRequested){listenRequested=false;ambient.pause();videoCommand("pauseVideo");listen.textContent="listen";listen.setAttribute("aria-pressed","false");status.hidden=true;return;}
   listenRequested=true;
   videoCommand("setVolume",50);videoCommand("unMute");videoCommand("playVideo");
-  try{await ambient.play();listen.textContent="pause";listen.setAttribute("aria-pressed","true");status.hidden=true;}
-  catch(e){status.textContent="Soundtrack not available yet.";status.hidden=false;}
+  try{await ambient.play();if(!listenRequested){ambient.pause();return;}listen.textContent="pause";listen.setAttribute("aria-pressed","true");status.hidden=true;}
+  catch(e){if(!listenRequested)return;listen.textContent="pause";listen.setAttribute("aria-pressed","true");status.textContent="Soundtrack not available yet.";status.hidden=false;}
 });
 </script></body></html>
