@@ -101,6 +101,11 @@ iframe{width:100%;aspect-ratio:16/9;display:block;border:0;outline:0;box-shadow:
 .links a,.links button{color:#9ec5ff;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;font:inherit;background:none;border:0;padding:0;cursor:pointer}
 .links a:hover,.links button:hover,.links a:focus-visible,.links button:focus-visible{text-decoration:underline;color:#c5ddff}
 #listen-status{font-size:11px;margin:4px 0 0;position:absolute;width:100%;text-align:center}
+@keyframes tv-arrival{from{opacity:0}to{opacity:1}}
+body>.center{animation:tv-arrival 1s cubic-bezier(.22,1,.36,1) .15s both}
+body>.top-bar.show{animation:tv-arrival .85s ease .1s both;animation-name:tv-clock-arrival}
+@keyframes tv-clock-arrival{from{opacity:0}to{opacity:.78}}
+@media(prefers-reduced-motion:reduce){body>.center,body>.top-bar.show{animation:none}}
 </style></head><body>
 <div class="top-bar show" id="top-bar"><button class="top-trigger ready" id="date-trigger" aria-label="Toggle horizontal movement" aria-pressed="false"></button><button class="top-trigger ready" id="location-trigger" aria-label="Toggle diagonal movement" aria-pressed="false">LOS ANGELES</button><button class="top-trigger ready" id="time-trigger" aria-label="Toggle vertical movement" aria-pressed="false"></button></div>
 <div class="center"><div class="player-home"><div id="player"><iframe id="documentary" title="Documentary" src="https://www.youtube.com/embed/vEvITI5rYNo?autoplay=1&amp;mute=1&amp;start=534&amp;playsinline=1&amp;enablejsapi=1" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div><div class="links"><a href="https://eleven59.com/">eleven59.com</a><button type="button" id="listen" aria-pressed="false">listen</button></div><p id="listen-status" role="status" hidden></p></div></div>
