@@ -1724,8 +1724,7 @@ function activateSound(){
   }).catch(()=>{
     listenRequested=false;
     listen.textContent="listen";listen.setAttribute("aria-pressed","false");
-    status.textContent=ambient.error?"Theme audio could not load. Tap listen to retry.":"Tap listen to enable audio.";
-    status.hidden=false;
+    status.hidden=true;
   }).finally(()=>{starting=false;});
 }
 function unlockTheme(event){
@@ -1733,7 +1732,7 @@ function unlockTheme(event){
   activateSound();
 }
 for(const type of ["touchend","pointerup","click","keydown"])document.addEventListener(type,unlockTheme,{capture:true,passive:true});
-if(mobileAudio){status.textContent="Tap listen to enable audio.";status.hidden=false;}else startTheme().catch(()=>{status.textContent="Tap listen to enable audio.";status.hidden=false;});
+if(mobileAudio){status.hidden=true;}else startTheme().catch(()=>{status.hidden=true;});
 listen.addEventListener("click",()=>{
   if(listenRequested&&!starting){manuallyPaused=true;listenRequested=false;clearUnlock();stopTheme();safeVideo("pauseVideo");listen.textContent="listen";listen.setAttribute("aria-pressed","false");status.hidden=true;return;}
   activateSound();
