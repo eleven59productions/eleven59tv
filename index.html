@@ -1666,10 +1666,28 @@ coin.addEventListener("pointerup",e=>{if(!e.target.closest(".links")&&movement.a
 const ambient=document.getElementById("ambient"),listen=document.getElementById("listen"),status=document.getElementById("listen-status");
 const THEME_VOLUME=0.5484375;
 ambient.volume=THEME_VOLUME;
+const mobileAudio=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+let themeContext,themeBuffer,themeSource,themeLoad;
+function stopTheme(){
+  ambient.pause();
+  if(themeSource){try{themeSource.stop();}catch(e){}themeSource=null;}
+}
 function startTheme(){
-  ambient.muted=false;
-  ambient.volume=THEME_VOLUME;
-  return ambient.play();
+  if(!mobileAudio||!(window.AudioContext||window.webkitAudioContext)){
+    ambient.muted=false;ambient.volume=THEME_VOLUME;return ambient.play();
+  }
+  try{if(navigator.audioSession)navigator.audioSession.type="playback";}catch(e){}
+  const Context=window.AudioContext||window.webkitAudioContext;
+  if(!themeContext)themeContext=new Context();
+  const resumed=themeContext.resume();
+  if(!themeLoad)themeLoad=fetch(ambient.src).then(r=>{if(!r.ok)throw Error("Theme HTTP "+r.status);return r.arrayBuffer();}).then(bytes=>themeContext.decodeAudioData(bytes)).then(buffer=>{themeBuffer=buffer;return buffer;}).catch(e=>{themeLoad=null;throw e;});
+  return Promise.all([resumed,themeLoad]).then(()=>{
+    if(themeContext.state!=="running")throw Error("Audio context blocked");
+    if(themeSource)return;
+    const source=themeContext.createBufferSource(),gain=themeContext.createGain();
+    source.buffer=themeBuffer;source.loop=true;gain.gain.value=THEME_VOLUME;
+    source.connect(gain);gain.connect(themeContext.destination);source.start();themeSource=source;
+  }).catch(()=>{ambient.muted=false;return ambient.play();});
 }
 const documentary=document.getElementById("documentary");
 let documentaryPlayer;
@@ -1700,7 +1718,7 @@ function activateSound(){
   const playback=startTheme();
   safeVideo("setVolume",75);safeVideo("unMute");safeVideo("playVideo");
   Promise.resolve(playback).then(()=>{
-    if(manuallyPaused){ambient.pause();return;}
+    if(manuallyPaused){stopTheme();return;}
     clearUnlock();
     listen.textContent="pause";listen.setAttribute("aria-pressed","true");status.hidden=true;
   }).catch(()=>{
@@ -1715,9 +1733,9 @@ function unlockTheme(event){
   activateSound();
 }
 for(const type of ["touchend","pointerup","click","keydown"])document.addEventListener(type,unlockTheme,{capture:true,passive:true});
-startTheme().catch(()=>{status.textContent="Tap listen to enable audio.";status.hidden=false;});
+if(mobileAudio){status.textContent="Tap listen to enable audio.";status.hidden=false;}else startTheme().catch(()=>{status.textContent="Tap listen to enable audio.";status.hidden=false;});
 listen.addEventListener("click",()=>{
-  if(listenRequested&&!starting){manuallyPaused=true;listenRequested=false;clearUnlock();ambient.pause();safeVideo("pauseVideo");listen.textContent="listen";listen.setAttribute("aria-pressed","false");status.hidden=true;return;}
+  if(listenRequested&&!starting){manuallyPaused=true;listenRequested=false;clearUnlock();stopTheme();safeVideo("pauseVideo");listen.textContent="listen";listen.setAttribute("aria-pressed","false");status.hidden=true;return;}
   activateSound();
 });
 </script></body></html>
