@@ -1657,8 +1657,9 @@ function videoCommand(func,...args){
   if(documentaryPlayer&&typeof documentaryPlayer[func]==="function") documentaryPlayer[func](...args);
   else documentary.contentWindow?.postMessage(JSON.stringify({event:"command",func,args}),"https://www.youtube.com");
 }
+function disableCaptions(player){try{if(player.getOptions().includes("captions"))player.setOption("captions","track",{});}catch(e){}}
 window.onYouTubeIframeAPIReady=function(){
-  documentaryPlayer=new YT.Player("documentary",{events:{onReady(event){event.target.setVolume(50);event.target.unloadModule('captions');if(listenRequested){event.target.unMute();event.target.playVideo();}}}});
+  documentaryPlayer=new YT.Player("documentary",{events:{onReady(event){event.target.setVolume(50);disableCaptions(event.target);if(listenRequested){event.target.unMute();event.target.playVideo();}},onApiChange(event){disableCaptions(event.target);},onStateChange(event){if(event.data===1)disableCaptions(event.target);}}});
 };
 const youtubeApi=document.createElement("script");
 youtubeApi.src="https://www.youtube.com/iframe_api";
