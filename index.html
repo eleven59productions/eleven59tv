@@ -1650,7 +1650,17 @@ requestAnimationFrame(frame);
 coin.addEventListener("pointerup",e=>{if(!e.target.closest(".links")&&movement.active)beginReturnToHome();});
 const ambient=document.getElementById("ambient"),listen=document.getElementById("listen"),status=document.getElementById("listen-status");
 const documentary=document.getElementById("documentary");
-function videoCommand(func){documentary.contentWindow?.postMessage(JSON.stringify({event:"command",func,args:[]}),"https://www.youtube.com");}
+let documentaryPlayer;
+function videoCommand(func,...args){
+  if(documentaryPlayer&&typeof documentaryPlayer[func]==="function") documentaryPlayer[func](...args);
+  else documentary.contentWindow?.postMessage(JSON.stringify({event:"command",func,args}),"https://www.youtube.com");
+}
+window.onYouTubeIframeAPIReady=function(){
+  documentaryPlayer=new YT.Player("documentary",{events:{onReady(event){event.target.setVolume(50);}}});
+};
+const youtubeApi=document.createElement("script");
+youtubeApi.src="https://www.youtube.com/iframe_api";
+document.head.appendChild(youtubeApi);
 listen.addEventListener("click",async()=>{
   if(!ambient.paused){ambient.pause();listen.textContent="listen";listen.setAttribute("aria-pressed","false");return;}
   videoCommand("mute");videoCommand("playVideo");
