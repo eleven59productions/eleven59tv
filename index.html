@@ -103,7 +103,7 @@ iframe{width:100%;aspect-ratio:16/9;display:block;border:0;outline:0;box-shadow:
 #listen-status{font-size:11px;margin:4px 0 0;position:absolute;width:100%;text-align:center}
 </style></head><body>
 <div class="top-bar show" id="top-bar"><button class="top-trigger ready" id="date-trigger" aria-label="Toggle horizontal movement" aria-pressed="false"></button><button class="top-trigger ready" id="location-trigger" aria-label="Toggle diagonal movement" aria-pressed="false">LOS ANGELES</button><button class="top-trigger ready" id="time-trigger" aria-label="Toggle vertical movement" aria-pressed="false"></button></div>
-<div class="center"><div class="player-home"><div id="player"><iframe title="Documentary" src="https://www.youtube.com/embed/vEvITI5rYNo?autoplay=1&amp;mute=1&amp;start=534&amp;playsinline=1" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div><div class="links"><a href="https://eleven59.com/">eleven59.com</a><button type="button" id="listen" aria-pressed="false">listen</button></div><p id="listen-status" role="status" hidden></p></div></div>
+<div class="center"><div class="player-home"><div id="player"><iframe id="documentary" title="Documentary" src="https://www.youtube.com/embed/vEvITI5rYNo?autoplay=1&amp;mute=1&amp;start=534&amp;playsinline=1&amp;enablejsapi=1" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div><div class="links"><a href="https://eleven59.com/">eleven59.com</a><button type="button" id="listen" aria-pressed="false">listen</button></div><p id="listen-status" role="status" hidden></p></div></div>
 <audio id="ambient" loop preload="none" src="ambient.mp4"></audio>
 <script>
 const coin=document.getElementById("player"),dateTrigger=document.getElementById("date-trigger"),locationTrigger=document.getElementById("location-trigger"),timeTrigger=document.getElementById("time-trigger");
@@ -1644,5 +1644,12 @@ function frame(now){updateMovement(now);if(movement.active||movement.returning){
 requestAnimationFrame(frame);
 coin.addEventListener("pointerup",e=>{if(!e.target.closest(".links")&&movement.active)beginReturnToHome();});
 const ambient=document.getElementById("ambient"),listen=document.getElementById("listen"),status=document.getElementById("listen-status");
-listen.addEventListener("click",async()=>{if(!ambient.paused){ambient.pause();listen.textContent="listen";listen.setAttribute("aria-pressed","false");return;}try{await ambient.play();listen.textContent="pause";listen.setAttribute("aria-pressed","true");status.hidden=true;}catch(e){status.textContent="Soundtrack not available yet.";status.hidden=false;}});
+const documentary=document.getElementById("documentary");
+function videoCommand(func){documentary.contentWindow?.postMessage(JSON.stringify({event:"command",func,args:[]}),"https://www.youtube.com");}
+listen.addEventListener("click",async()=>{
+  if(!ambient.paused){ambient.pause();listen.textContent="listen";listen.setAttribute("aria-pressed","false");return;}
+  videoCommand("mute");videoCommand("playVideo");
+  try{await ambient.play();listen.textContent="pause";listen.setAttribute("aria-pressed","true");status.hidden=true;}
+  catch(e){status.textContent="Soundtrack not available yet.";status.hidden=false;}
+});
 </script></body></html>
