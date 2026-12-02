@@ -1,10 +1,1693 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>11:59 TV</title>
-<style>html,body{margin:0;min-height:100%;background:#8f1616;}body{display:grid;place-items:center;min-height:100vh;min-height:100dvh;} iframe{width:min(85vw,1100px);aspect-ratio:16/9;display:block;border:0;outline:0;box-shadow:none;border-radius:0;padding:0;margin:0;background:#8f1616;}</style>
-</head>
-<body><iframe title="Documentary" src="https://www.youtube.com/embed/vEvITI5rYNo?autoplay=1&amp;mute=1&amp;start=534&amp;playsinline=1" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></body>
-</html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>11:59 TV</title>
+<style>
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#8f1616;color:#f5f5f2;font-family:Arial,Helvetica,sans-serif;-webkit-font-smoothing:antialiased}
+    .top-bar {
+      position: absolute;
+      top: 24px;
+      left: 28px;
+      right: 28px;
+
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+
+      font-size: 9px;
+      font-weight: 400;
+      letter-spacing: 1.8px;
+
+      opacity: 0;
+      visibility: hidden;
+
+      transform: translateY(-3px);
+
+      z-index: 100;
+      pointer-events: none;
+
+      transition:
+        opacity .75s ease,
+        transform .75s cubic-bezier(.22,1,.36,1),
+        visibility .75s ease;
+    }
+
+    .top-bar.show {
+      opacity: .78;
+      visibility: visible;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+
+    .top-trigger {
+      appearance: none;
+      -webkit-appearance: none;
+
+      margin: 0;
+      padding: 0;
+
+      border: none;
+      background: none;
+
+      color: inherit;
+
+      font: inherit;
+      letter-spacing: inherit;
+      line-height: inherit;
+
+      opacity: 1;
+
+      cursor: default;
+      pointer-events: none;
+
+      transition:
+        opacity .3s ease,
+        color .3s ease;
+    }
+
+    .top-trigger.ready {
+      cursor: pointer;
+      pointer-events: auto;
+    }
+
+    .top-trigger[aria-pressed="true"] {
+      color: #fff;
+      font-weight: 800;
+      opacity: 1;
+
+      text-decoration: underline;
+      text-decoration-thickness: 1px;
+      text-underline-offset: 3px;
+    }
+
+    @media (hover:hover) and (pointer:fine) {
+
+      .top-trigger.ready:hover {
+        opacity: .62;
+      }
+
+      .top-trigger.ready[aria-pressed="true"]:hover {
+        opacity: 1;
+      }
+
+    }
+
+
+
+@media(max-width:700px){.top-bar{top:calc(20px + env(safe-area-inset-top));left:calc(22px + env(safe-area-inset-left));right:calc(22px + env(safe-area-inset-right));font-size:8px;letter-spacing:1.4px}}
+@media(max-width:390px){.top-bar{left:calc(18px + env(safe-area-inset-left));right:calc(18px + env(safe-area-inset-right));font-size:7px;letter-spacing:1px}}
+.center{height:100vh;height:100dvh;display:flex;align-items:center;justify-content:center}
+#player{position:relative;width:min(75vw,950px,calc((100dvh - 100px)*16/9));text-align:center;will-change:transform}
+iframe{width:100%;aspect-ratio:16/9;display:block;border:0;outline:0;box-shadow:none;border-radius:0;padding:0;margin:0;background:#8f1616}
+.links{display:flex;justify-content:center;gap:16px;margin-top:12px;font-size:12px;line-height:18px}
+.links a,.links button{color:#9ec5ff;text-decoration:none;font:inherit;background:none;border:0;padding:0;cursor:pointer}
+.links a:hover,.links button:hover,.links a:focus-visible,.links button:focus-visible{text-decoration:underline;color:#c5ddff}
+#listen-status{font-size:11px;margin:4px 0 0;position:absolute;width:100%;text-align:center}
+</style></head><body>
+<div class="top-bar show" id="top-bar"><button class="top-trigger ready" id="date-trigger" aria-label="Toggle horizontal movement" aria-pressed="false"></button><button class="top-trigger ready" id="location-trigger" aria-label="Toggle diagonal movement" aria-pressed="false">LOS ANGELES</button><button class="top-trigger ready" id="time-trigger" aria-label="Toggle vertical movement" aria-pressed="false"></button></div>
+<div class="center"><div id="player"><iframe title="Documentary" src="https://www.youtube.com/embed/vEvITI5rYNo?autoplay=1&amp;mute=1&amp;start=534&amp;playsinline=1" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe><div class="links"><a href="https://eleven59.com/">eleven59.com</a><button type="button" id="listen" aria-pressed="false">listen</button></div><p id="listen-status" role="status" hidden></p></div></div>
+<audio id="ambient" loop preload="none" src="ambient.mp4"></audio>
+<script>
+const coin=document.getElementById("player"),dateTrigger=document.getElementById("date-trigger"),locationTrigger=document.getElementById("location-trigger"),timeTrigger=document.getElementById("time-trigger");
+const siteEntered=true,reducedMotion=matchMedia("(prefers-reduced-motion: reduce)");
+function clamp(value,minimum,maximum){return Math.min(maximum,Math.max(minimum,value));}
+    function getElementLayoutPosition(
+      element
+    ) {
+
+      let x =
+        0;
+
+      let y =
+        0;
+
+      let node =
+        element;
+
+      while (node) {
+
+        x +=
+          node.offsetLeft ||
+          0;
+
+        y +=
+          node.offsetTop ||
+          0;
+
+        node =
+          node.offsetParent;
+
+      }
+
+      return {
+        x,
+        y
+      };
+
+    }
+
+
+    function getCoinHomePosition() {
+
+      return getElementLayoutPosition(
+        coin
+      );
+
+    }
+
+
+    /* =========================================================
+       MOVEMENT
+    ========================================================= */
+
+    const movement = {
+
+      active:
+        false,
+
+      returning:
+        false,
+
+      justStarted:
+        false,
+
+      mode:
+        null,
+
+      x: 0,
+      y: 0,
+
+      vx: 0,
+      vy: 0,
+
+      lockX: 0,
+      lockY: 0,
+
+      lastFrame:
+        performance.now(),
+
+      returnSpeed:
+        0,
+
+      returnLastFrame:
+        performance.now(),
+
+      paddleAxis:
+        null,
+
+      paddlePosition:
+        0,
+
+      paddleDirection:
+        0,
+
+      paddleX:
+        0,
+
+      paddleY:
+        0,
+
+      paddleDirectionX:
+        0,
+
+      paddleDirectionY:
+        0
+
+    };
+
+
+    const INVISIBLE_PADDLE_LEAD_SECONDS =
+      .18;
+
+
+    function clearInvisiblePaddle() {
+
+      movement.paddleAxis =
+        null;
+
+      movement.paddlePosition =
+        0;
+
+      movement.paddleDirection =
+        0;
+
+      movement.paddleX =
+        0;
+
+      movement.paddleY =
+        0;
+
+      movement.paddleDirectionX =
+        0;
+
+      movement.paddleDirectionY =
+        0;
+
+    }
+
+
+    function getMovementTrigger(mode) {
+
+      if (
+        mode ===
+        "horizontal"
+      ) {
+        return dateTrigger;
+      }
+
+      if (
+        mode ===
+        "diagonal"
+      ) {
+        return locationTrigger;
+      }
+
+      if (
+        mode ===
+        "vertical"
+      ) {
+        return timeTrigger;
+      }
+
+      return null;
+
+    }
+
+
+    function clearMovementPressedStates() {
+
+      [
+        dateTrigger,
+        locationTrigger,
+        timeTrigger
+      ].forEach(trigger => {
+
+        trigger.setAttribute(
+          "aria-pressed",
+          "false"
+        );
+
+      });
+
+    }
+
+
+    function setMovementPressedState(mode) {
+
+      clearMovementPressedStates();
+
+      const trigger =
+        getMovementTrigger(
+          mode
+        );
+
+      if (trigger) {
+
+        trigger.setAttribute(
+          "aria-pressed",
+          "true"
+        );
+
+      }
+
+    }
+
+
+    function getMovementTranslation() {
+
+      const home =
+        getCoinHomePosition();
+
+      return {
+
+        x:
+          movement.x -
+          home.x,
+
+        y:
+          movement.y -
+          home.y
+
+      };
+
+    }
+
+
+    function getMovementSpeed() {
+
+      return (
+        window.innerWidth <=
+        700
+          ? 48
+          : 62
+      );
+
+    }
+
+
+    /* =========================================================
+       INVISIBLE COLLISION CREATION
+    ========================================================= */
+
+    function armInvisiblePaddle(mode) {
+
+      if (
+        !movement.active ||
+        movement.mode !==
+        mode
+      ) {
+        return;
+      }
+
+      const maxX =
+        Math.max(
+          0,
+          window.innerWidth -
+          coin.offsetWidth
+        );
+
+      const maxY =
+        Math.max(
+          0,
+          window.innerHeight -
+          coin.offsetHeight
+        );
+
+
+      if (
+        mode ===
+        "horizontal"
+      ) {
+
+        const direction =
+          movement.vx >=
+          0
+            ? 1
+            : -1;
+
+        const desiredLead =
+          Math.max(
+            6,
+            Math.abs(
+              movement.vx
+            ) *
+            INVISIBLE_PADDLE_LEAD_SECONDS
+          );
+
+        movement.paddleAxis =
+          "x";
+
+        movement.paddleDirection =
+          direction;
+
+        movement.paddlePosition =
+          clamp(
+            movement.x +
+            direction *
+            desiredLead,
+            0,
+            maxX
+          );
+
+        return;
+
+      }
+
+
+      if (
+        mode ===
+        "vertical"
+      ) {
+
+        const direction =
+          movement.vy >=
+          0
+            ? 1
+            : -1;
+
+        const desiredLead =
+          Math.max(
+            6,
+            Math.abs(
+              movement.vy
+            ) *
+            INVISIBLE_PADDLE_LEAD_SECONDS
+          );
+
+        movement.paddleAxis =
+          "y";
+
+        movement.paddleDirection =
+          direction;
+
+        movement.paddlePosition =
+          clamp(
+            movement.y +
+            direction *
+            desiredLead,
+            0,
+            maxY
+          );
+
+        return;
+
+      }
+
+
+      if (
+        mode ===
+        "diagonal"
+      ) {
+
+        const directionX =
+          movement.vx >=
+          0
+            ? 1
+            : -1;
+
+        const directionY =
+          movement.vy >=
+          0
+            ? 1
+            : -1;
+
+        const speedX =
+          Math.abs(
+            movement.vx
+          );
+
+        const speedY =
+          Math.abs(
+            movement.vy
+          );
+
+        const distanceToEdgeX =
+          directionX >
+          0
+            ? maxX -
+              movement.x
+            : movement.x;
+
+        const distanceToEdgeY =
+          directionY >
+          0
+            ? maxY -
+              movement.y
+            : movement.y;
+
+        const timeToEdgeX =
+          speedX >
+          .001
+            ? distanceToEdgeX /
+              speedX
+            : Infinity;
+
+        const timeToEdgeY =
+          speedY >
+          .001
+            ? distanceToEdgeY /
+              speedY
+            : Infinity;
+
+        const EDGE_TIME_MARGIN =
+          .012;
+
+        const availableLeadTime =
+          Math.max(
+            0,
+            Math.min(
+              timeToEdgeX,
+              timeToEdgeY
+            ) -
+            EDGE_TIME_MARGIN
+          );
+
+        const leadTime =
+          Math.min(
+            INVISIBLE_PADDLE_LEAD_SECONDS,
+            availableLeadTime
+          );
+
+        movement.paddleAxis =
+          "diagonal";
+
+        movement.paddleDirectionX =
+          directionX;
+
+        movement.paddleDirectionY =
+          directionY;
+
+        movement.paddleX =
+          clamp(
+            movement.x +
+            movement.vx *
+            leadTime,
+            0,
+            maxX
+          );
+
+        movement.paddleY =
+          clamp(
+            movement.y +
+            movement.vy *
+            leadTime,
+            0,
+            maxY
+          );
+
+      }
+
+    }
+
+
+    /* =========================================================
+       INVISIBLE COLLISION RESOLUTION
+    ========================================================= */
+
+    function resolveHorizontalInvisiblePaddle() {
+
+      if (
+        movement.paddleAxis !==
+        "x"
+      ) {
+        return false;
+      }
+
+      const direction =
+        movement.paddleDirection;
+
+      const reached =
+        direction >
+        0
+          ? movement.x >=
+            movement.paddlePosition
+          : movement.x <=
+            movement.paddlePosition;
+
+      if (
+        !reached
+      ) {
+        return false;
+      }
+
+      movement.x =
+        movement.paddlePosition;
+
+      movement.vx =
+        -movement.vx;
+
+      clearInvisiblePaddle();
+
+      return true;
+
+    }
+
+
+    function resolveVerticalInvisiblePaddle() {
+
+      if (
+        movement.paddleAxis !==
+        "y"
+      ) {
+        return false;
+      }
+
+      const direction =
+        movement.paddleDirection;
+
+      const reached =
+        direction >
+        0
+          ? movement.y >=
+            movement.paddlePosition
+          : movement.y <=
+            movement.paddlePosition;
+
+      if (
+        !reached
+      ) {
+        return false;
+      }
+
+      movement.y =
+        movement.paddlePosition;
+
+      movement.vy =
+        -movement.vy;
+
+      clearInvisiblePaddle();
+
+      return true;
+
+    }
+
+
+    function resolveDiagonalInvisiblePaddle() {
+
+      if (
+        movement.paddleAxis !==
+        "diagonal"
+      ) {
+        return false;
+      }
+
+      const reachedX =
+        movement.paddleDirectionX >
+        0
+          ? movement.x >=
+            movement.paddleX
+          : movement.x <=
+            movement.paddleX;
+
+      const reachedY =
+        movement.paddleDirectionY >
+        0
+          ? movement.y >=
+            movement.paddleY
+          : movement.y <=
+            movement.paddleY;
+
+      if (
+        !reachedX &&
+        !reachedY
+      ) {
+        return false;
+      }
+
+      movement.x =
+        movement.paddleX;
+
+      movement.y =
+        movement.paddleY;
+
+      movement.vx =
+        -movement.vx;
+
+      movement.vy =
+        -movement.vy;
+
+      clearInvisiblePaddle();
+
+      return true;
+
+    }
+
+
+    /* =========================================================
+       MOVEMENT VELOCITY
+    ========================================================= */
+
+    function applyMovementVelocity(
+      mode,
+      fromHome = false,
+      previousMode = null
+    ) {
+
+      const speed =
+        getMovementSpeed();
+
+      const oldVx =
+        movement.vx;
+
+      const oldVy =
+        movement.vy;
+
+
+      if (
+        mode ===
+        "horizontal"
+      ) {
+
+        const direction =
+          Math.abs(oldVx) >
+          .001
+            ? Math.sign(oldVx)
+            : Math.abs(oldVy) >
+              .001
+                ? Math.sign(oldVy)
+                : 1;
+
+        movement.vx =
+          direction *
+          speed;
+
+        movement.vy =
+          0;
+
+        return;
+
+      }
+
+
+      if (
+        mode ===
+        "vertical"
+      ) {
+
+        const direction =
+          Math.abs(oldVy) >
+          .001
+            ? Math.sign(oldVy)
+            : Math.abs(oldVx) >
+              .001
+                ? Math.sign(oldVx)
+                : 1;
+
+        movement.vx =
+          0;
+
+        movement.vy =
+          direction *
+          speed;
+
+        return;
+
+      }
+
+
+      let horizontalDirection =
+        1;
+
+      let verticalDirection =
+        1;
+
+
+      if (
+        !fromHome
+      ) {
+
+        if (
+          Math.abs(oldVx) >
+          .001
+        ) {
+
+          horizontalDirection =
+            Math.sign(oldVx);
+
+        }
+
+        if (
+          Math.abs(oldVy) >
+          .001
+        ) {
+
+          verticalDirection =
+            Math.sign(oldVy);
+
+        }
+
+        const maxX =
+          Math.max(
+            0,
+            window.innerWidth -
+            coin.offsetWidth
+          );
+
+        const maxY =
+          Math.max(
+            0,
+            window.innerHeight -
+            coin.offsetHeight
+          );
+
+        if (
+          previousMode ===
+          "horizontal"
+        ) {
+
+          verticalDirection =
+            movement.y >
+            maxY *
+            .72
+              ? -1
+              : 1;
+
+        }
+
+        if (
+          previousMode ===
+          "vertical"
+        ) {
+
+          horizontalDirection =
+            movement.x >
+            maxX *
+            .72
+              ? -1
+              : 1;
+
+        }
+
+      }
+
+      movement.vx =
+        horizontalDirection *
+        speed;
+
+      movement.vy =
+        verticalDirection *
+        speed *
+        .78;
+
+    }
+
+
+    /* =========================================================
+       START MOVEMENT
+    ========================================================= */
+
+    function startMovementFromHome(mode) {
+
+      if (
+        !siteEntered ||
+        movement.active ||
+        movement.returning ||
+        reducedMotion.matches
+      ) {
+        return;
+      }
+
+      const home =
+        getCoinHomePosition();
+
+      movement.x =
+        home.x;
+
+      movement.y =
+        home.y;
+
+      movement.lockX =
+        home.x;
+
+      movement.lockY =
+        home.y;
+
+      movement.mode =
+        mode;
+
+      clearInvisiblePaddle();
+
+      applyMovementVelocity(
+        mode,
+        true
+      );
+
+      if (
+        mode ===
+        "horizontal"
+      ) {
+
+        movement.lockY =
+          movement.y;
+
+      }
+
+      if (
+        mode ===
+        "vertical"
+      ) {
+
+        movement.lockX =
+          movement.x;
+
+      }
+
+      movement.lastFrame =
+        performance.now();
+
+      movement.justStarted =
+        true;
+
+      movement.active =
+        true;
+
+      movement.returning =
+        false;
+
+      movement.returnSpeed =
+        0;
+
+      
+
+      coin
+        .classList
+        .add("moving");
+
+      
+
+      setMovementPressedState(
+        mode
+      );
+
+    }
+
+
+    /* =========================================================
+       SWITCH MOVEMENT MODE
+    ========================================================= */
+
+    function switchMovementInPlace(mode) {
+
+      const previousMode =
+        movement.mode;
+
+      movement.mode =
+        mode;
+
+      clearInvisiblePaddle();
+
+      if (
+        mode ===
+        "horizontal"
+      ) {
+
+        movement.lockY =
+          movement.y;
+
+      }
+
+      if (
+        mode ===
+        "vertical"
+      ) {
+
+        movement.lockX =
+          movement.x;
+
+      }
+
+      applyMovementVelocity(
+        mode,
+        false,
+        previousMode
+      );
+
+      movement.active =
+        true;
+
+      movement.returning =
+        false;
+
+      movement.returnSpeed =
+        0;
+
+      movement.justStarted =
+        true;
+
+      movement.lastFrame =
+        performance.now();
+
+      
+
+      coin
+        .classList
+        .add("moving");
+
+      
+
+      setMovementPressedState(
+        mode
+      );
+
+    }
+
+
+    /* =========================================================
+       RETURN HOME
+    ========================================================= */
+
+    function beginReturnToHome() {
+
+      if (
+        !movement.active
+      ) {
+        return;
+      }
+
+      clearInvisiblePaddle();
+
+      movement.returnSpeed =
+        Math.hypot(
+          movement.vx,
+          movement.vy
+        );
+
+      if (
+        movement.returnSpeed <=
+        .001
+      ) {
+
+        movement.returnSpeed =
+          getMovementSpeed();
+
+      }
+
+      movement.active =
+        false;
+
+      movement.returning =
+        true;
+
+      movement.justStarted =
+        false;
+
+      movement.returnLastFrame =
+        performance.now();
+
+      clearMovementPressedStates();
+
+      
+
+    }
+
+
+    function finishMovementReturn() {
+
+      const home =
+        getCoinHomePosition();
+
+      movement.x =
+        home.x;
+
+      movement.y =
+        home.y;
+
+      movement.lockX =
+        home.x;
+
+      movement.lockY =
+        home.y;
+
+      movement.active =
+        false;
+
+      movement.returning =
+        false;
+
+      movement.justStarted =
+        false;
+
+      movement.mode =
+        null;
+
+      movement.vx =
+        0;
+
+      movement.vy =
+        0;
+
+      movement.returnSpeed =
+        0;
+
+      clearInvisiblePaddle();
+
+      clearMovementPressedStates();
+
+      coin
+        .classList
+        .remove("moving");
+
+      
+
+    }
+
+
+    /* =========================================================
+       RETURN → NEW MODE
+    ========================================================= */
+
+    function cancelReturnIntoMode(
+      requestedMode
+    ) {
+
+      const previousMode =
+        movement.mode;
+
+      const home =
+        getCoinHomePosition();
+
+      const dx =
+        home.x -
+        movement.x;
+
+      const dy =
+        home.y -
+        movement.y;
+
+      const distance =
+        Math.hypot(
+          dx,
+          dy
+        );
+
+      if (
+        distance >
+        .001
+      ) {
+
+        movement.vx =
+          (
+            dx /
+            distance
+          ) *
+          movement.returnSpeed;
+
+        movement.vy =
+          (
+            dy /
+            distance
+          ) *
+          movement.returnSpeed;
+
+      }
+
+      movement.returning =
+        false;
+
+      movement.active =
+        true;
+
+      movement.returnSpeed =
+        0;
+
+      movement.justStarted =
+        true;
+
+      movement.lastFrame =
+        performance.now();
+
+      movement.mode =
+        requestedMode;
+
+      clearInvisiblePaddle();
+
+      if (
+        requestedMode ===
+        "horizontal"
+      ) {
+
+        movement.lockY =
+          movement.y;
+
+      }
+
+      if (
+        requestedMode ===
+        "vertical"
+      ) {
+
+        movement.lockX =
+          movement.x;
+
+      }
+
+      applyMovementVelocity(
+        requestedMode,
+        false,
+        previousMode
+      );
+
+      
+
+      coin
+        .classList
+        .add("moving");
+
+      
+
+      setMovementPressedState(
+        requestedMode
+      );
+
+    }
+
+
+    /* =========================================================
+       MOVEMENT REQUEST
+    ========================================================= */
+
+    function requestMovementMode(
+      requestedMode
+    ) {
+
+      if (
+        !siteEntered ||
+        reducedMotion.matches
+      ) {
+        return;
+      }
+
+      if (
+        movement.active
+      ) {
+
+        if (
+          movement.mode ===
+          requestedMode
+        ) {
+
+          armInvisiblePaddle(
+            requestedMode
+          );
+
+          return;
+
+        }
+
+        switchMovementInPlace(
+          requestedMode
+        );
+
+        return;
+
+      }
+
+      if (
+        movement.returning
+      ) {
+
+        cancelReturnIntoMode(
+          requestedMode
+        );
+
+        return;
+
+      }
+
+      startMovementFromHome(
+        requestedMode
+      );
+
+    }
+
+
+    /* =========================================================
+       MOVEMENT FRAME UPDATE
+    ========================================================= */
+
+    function updateMovement(now) {
+
+      if (
+        movement.active
+      ) {
+
+        if (
+          movement.justStarted
+        ) {
+
+          movement.justStarted =
+            false;
+
+          movement.lastFrame =
+            now;
+
+        }
+
+        else {
+
+          let delta =
+            (
+              now -
+              movement.lastFrame
+            ) /
+            1000;
+
+          movement.lastFrame =
+            now;
+
+          delta =
+            clamp(
+              delta,
+              0,
+              .05
+            );
+
+          movement.x +=
+            movement.vx *
+            delta;
+
+          movement.y +=
+            movement.vy *
+            delta;
+
+          const width =
+            coin.offsetWidth;
+
+          const height =
+            coin.offsetHeight;
+
+          const maxX =
+            Math.max(
+              0,
+              window.innerWidth -
+              width
+            );
+
+          const maxY =
+            Math.max(
+              0,
+              window.innerHeight -
+              height
+            );
+
+
+          if (
+            movement.mode ===
+            "horizontal"
+          ) {
+
+            movement.lockY =
+              clamp(
+                movement.lockY,
+                0,
+                maxY
+              );
+
+            movement.y =
+              movement.lockY;
+
+            const paddleHit =
+              resolveHorizontalInvisiblePaddle();
+
+            if (
+              !paddleHit
+            ) {
+
+              if (
+                movement.x <=
+                0
+              ) {
+
+                movement.x =
+                  0;
+
+                movement.vx =
+                  Math.abs(
+                    movement.vx
+                  );
+
+                clearInvisiblePaddle();
+
+              }
+
+              if (
+                movement.x >=
+                maxX
+              ) {
+
+                movement.x =
+                  maxX;
+
+                movement.vx =
+                  -Math.abs(
+                    movement.vx
+                  );
+
+                clearInvisiblePaddle();
+
+              }
+
+            }
+
+          }
+
+
+          else if (
+            movement.mode ===
+            "vertical"
+          ) {
+
+            movement.lockX =
+              clamp(
+                movement.lockX,
+                0,
+                maxX
+              );
+
+            movement.x =
+              movement.lockX;
+
+            const paddleHit =
+              resolveVerticalInvisiblePaddle();
+
+            if (
+              !paddleHit
+            ) {
+
+              if (
+                movement.y <=
+                0
+              ) {
+
+                movement.y =
+                  0;
+
+                movement.vy =
+                  Math.abs(
+                    movement.vy
+                  );
+
+                clearInvisiblePaddle();
+
+              }
+
+              if (
+                movement.y >=
+                maxY
+              ) {
+
+                movement.y =
+                  maxY;
+
+                movement.vy =
+                  -Math.abs(
+                    movement.vy
+                  );
+
+                clearInvisiblePaddle();
+
+              }
+
+            }
+
+          }
+
+
+          else if (
+            movement.mode ===
+            "diagonal"
+          ) {
+
+            const paddleHit =
+              resolveDiagonalInvisiblePaddle();
+
+            if (
+              !paddleHit
+            ) {
+
+              if (
+                movement.x <=
+                0
+              ) {
+
+                movement.x =
+                  0;
+
+                movement.vx =
+                  Math.abs(
+                    movement.vx
+                  );
+
+                clearInvisiblePaddle();
+
+              }
+
+              if (
+                movement.x >=
+                maxX
+              ) {
+
+                movement.x =
+                  maxX;
+
+                movement.vx =
+                  -Math.abs(
+                    movement.vx
+                  );
+
+                clearInvisiblePaddle();
+
+              }
+
+              if (
+                movement.y <=
+                0
+              ) {
+
+                movement.y =
+                  0;
+
+                movement.vy =
+                  Math.abs(
+                    movement.vy
+                  );
+
+                clearInvisiblePaddle();
+
+              }
+
+              if (
+                movement.y >=
+                maxY
+              ) {
+
+                movement.y =
+                  maxY;
+
+                movement.vy =
+                  -Math.abs(
+                    movement.vy
+                  );
+
+                clearInvisiblePaddle();
+
+              }
+
+            }
+
+          }
+
+        }
+
+      }
+
+
+      if (
+        movement.returning
+      ) {
+
+        let delta =
+          (
+            now -
+            movement.returnLastFrame
+          ) /
+          1000;
+
+        movement.returnLastFrame =
+          now;
+
+        delta =
+          clamp(
+            delta,
+            0,
+            .05
+          );
+
+        const home =
+          getCoinHomePosition();
+
+        const dx =
+          home.x -
+          movement.x;
+
+        const dy =
+          home.y -
+          movement.y;
+
+        const distance =
+          Math.hypot(
+            dx,
+            dy
+          );
+
+        const travel =
+          movement.returnSpeed *
+          delta;
+
+        if (
+          distance <=
+          travel ||
+          distance <=
+          .01
+        ) {
+
+          movement.x =
+            home.x;
+
+          movement.y =
+            home.y;
+
+          finishMovementReturn();
+
+        }
+
+        else {
+
+          movement.x +=
+            (
+              dx /
+              distance
+            ) *
+            travel;
+
+          movement.y +=
+            (
+              dy /
+              distance
+            ) *
+            travel;
+
+        }
+
+      }
+
+    }
+
+
+    /* =========================================================
+       TOP BAR EVENTS
+    ========================================================= */
+
+    dateTrigger.addEventListener(
+      "click",
+      function() {
+
+        requestMovementMode(
+          "horizontal"
+        );
+
+      }
+    );
+
+
+    locationTrigger.addEventListener(
+      "click",
+      function() {
+
+        requestMovementMode(
+          "diagonal"
+        );
+
+      }
+    );
+
+
+    timeTrigger.addEventListener(
+      "click",
+      function() {
+
+        requestMovementMode(
+          "vertical"
+        );
+
+      }
+    );
+
+
+
+function updateTime(){const now=new Date();dateTrigger.textContent=now.toLocaleDateString("en-US",{timeZone:"America/Los_Angeles",month:"2-digit",day:"2-digit",year:"numeric"});timeTrigger.textContent=now.toLocaleTimeString("en-US",{timeZone:"America/Los_Angeles",hour:"numeric",minute:"2-digit",second:"2-digit"});}
+updateTime();setInterval(updateTime,1000);
+function frame(now){updateMovement(now);if(movement.active||movement.returning){const p=getMovementTranslation();coin.style.transform="translate("+p.x+"px,"+p.y+"px)";}else coin.style.transform="";requestAnimationFrame(frame);}
+requestAnimationFrame(frame);
+coin.addEventListener("pointerup",e=>{if(!e.target.closest(".links")&&movement.active)beginReturnToHome();});
+const ambient=document.getElementById("ambient"),listen=document.getElementById("listen"),status=document.getElementById("listen-status");
+listen.addEventListener("click",async()=>{if(!ambient.paused){ambient.pause();listen.textContent="listen";listen.setAttribute("aria-pressed","false");return;}try{await ambient.play();listen.textContent="pause";listen.setAttribute("aria-pressed","true");status.hidden=true;}catch(e){status.textContent="Soundtrack not available yet.";status.hidden=false;}});
+</script></body></html>
