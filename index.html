@@ -1666,30 +1666,10 @@ coin.addEventListener("pointerup",e=>{if(!e.target.closest(".links")&&movement.a
 const ambient=document.getElementById("ambient"),listen=document.getElementById("listen"),status=document.getElementById("listen-status");
 const THEME_VOLUME=0.365625;
 ambient.volume=THEME_VOLUME;
-let themeContext,themeGain,themeSource;
 function startTheme(){
-  // Start both audio operations directly within the visitor's tap.
-  let resume=Promise.resolve();
-  const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
-  if(ios){
-    const AudioContextClass=window.AudioContext||window.webkitAudioContext;
-    if(AudioContextClass){
-      try{
-        if(!themeContext){
-          themeContext=new AudioContextClass();
-          themeGain=themeContext.createGain();
-          themeGain.gain.value=THEME_VOLUME;
-          themeSource=themeContext.createMediaElementSource(ambient);
-          themeSource.connect(themeGain);
-          themeGain.connect(themeContext.destination);
-          ambient.volume=1;
-        }
-        if(themeContext.state!=="running")resume=themeContext.resume();
-      }catch(e){if(!themeSource)ambient.volume=THEME_VOLUME;}
-    }
-  }
-  const playback=ambient.play();
-  return Promise.all([resume,playback]);
+  ambient.muted=false;
+  ambient.volume=THEME_VOLUME;
+  return ambient.play();
 }
 const documentary=document.getElementById("documentary");
 let documentaryPlayer;
@@ -1711,6 +1691,6 @@ listen.addEventListener("click",async()=>{
   const themePlayback=startTheme();
   videoCommand("setVolume",75);videoCommand("unMute");videoCommand("playVideo");
   try{await themePlayback;if(!listenRequested){ambient.pause();return;}listen.textContent="pause";listen.setAttribute("aria-pressed","true");status.hidden=true;}
-  catch(e){if(!listenRequested)return;listenRequested=false;ambient.pause();videoCommand("mute");videoCommand("pauseVideo");listen.textContent="listen";listen.setAttribute("aria-pressed","false");status.textContent="Tap listen again to enable audio.";status.hidden=false;}
+  catch(e){if(!listenRequested)return;listenRequested=false;ambient.pause();videoCommand("mute");videoCommand("pauseVideo");listen.textContent="listen";listen.setAttribute("aria-pressed","false");status.textContent=ambient.error?"Theme audio could not load. Tap listen to retry.":"Tap listen again to enable audio.";status.hidden=false;}
 });
 </script></body></html>
