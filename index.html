@@ -1660,7 +1660,7 @@ function videoCommand(func,...args){
 }
 function disableCaptions(player){try{if(player.getOptions().includes("captions"))player.setOption("captions","track",{});}catch(e){}}
 window.onYouTubeIframeAPIReady=function(){
-  documentaryPlayer=new YT.Player("documentary",{events:{onReady(event){event.target.setVolume(60);disableCaptions(event.target);if(listenRequested){event.target.unMute();event.target.playVideo();}},onApiChange(event){disableCaptions(event.target);},onStateChange(event){if(event.data===1)disableCaptions(event.target);}}});
+  documentaryPlayer=new YT.Player("documentary",{events:{onReady(event){event.target.setVolume(60);disableCaptions(event.target);if(listenRequested){event.target.unMute();event.target.playVideo();}},onApiChange(event){disableCaptions(event.target);},onStateChange(event){if(event.data===1)disableCaptions(event.target);if(event.data===0){event.target.seekTo(40,true);event.target.playVideo();}}}});
 };
 const youtubeApi=document.createElement("script");
 youtubeApi.src="https://www.youtube.com/iframe_api";
