@@ -124,7 +124,7 @@ a,a:link,a:visited,a:hover,a:active,a:focus-visible,.links button,.links button:
 </style></head><body>
 <div class="top-bar show" id="top-bar"><button class="top-trigger ready" id="date-trigger" aria-label="Toggle horizontal movement" aria-pressed="false"></button><button class="top-trigger ready" id="location-trigger" aria-label="Toggle diagonal movement" aria-pressed="false">LOS ANGELES</button><button class="top-trigger ready" id="time-trigger" aria-label="Toggle vertical movement" aria-pressed="false"></button></div>
 <div class="center"><div class="player-home"><h1 class="film-title"><a href="https://en.wikipedia.org/wiki/Frownland_(film)" target="_blank" rel="noopener noreferrer">Frownland (2007) - dir. Ronald Bronstein</a></h1><div id="player"><iframe id="documentary" title="Frownland (2007)" src="https://www.youtube.com/embed/3K0VVbe17hQ?autoplay=1&amp;mute=1&amp;start=40&amp;cc_load_policy=0&amp;playsinline=1&amp;enablejsapi=1" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div><div class="links"><a href="https://eleven59.com/">eleven59.com</a><button type="button" id="listen" aria-pressed="false">listen</button></div><p id="listen-status" role="status" hidden></p></div></div>
-<audio id="ambient" loop preload="none" src="ambient.mp3"></audio>
+<audio id="ambient" loop preload="metadata" playsinline webkit-playsinline src="ambient.mp3"></audio>
 <script>
 const coin=document.getElementById("player"),dateTrigger=document.getElementById("date-trigger"),locationTrigger=document.getElementById("location-trigger"),timeTrigger=document.getElementById("time-trigger");
 const siteEntered=true,reducedMotion=matchMedia("(prefers-reduced-motion: reduce)");
@@ -1664,7 +1664,33 @@ function frame(now){updateMovement(now);if(movement.active||movement.returning){
 requestAnimationFrame(frame);
 coin.addEventListener("pointerup",e=>{if(!e.target.closest(".links")&&movement.active)beginReturnToHome();});
 const ambient=document.getElementById("ambient"),listen=document.getElementById("listen"),status=document.getElementById("listen-status");
-ambient.volume=0.365625;
+const THEME_VOLUME=0.365625;
+ambient.volume=THEME_VOLUME;
+let themeContext,themeGain,themeSource;
+function startTheme(){
+  // Start both audio operations directly within the visitor's tap.
+  let resume=Promise.resolve();
+  const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+  if(ios){
+    const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+    if(AudioContextClass){
+      try{
+        if(!themeContext){
+          themeContext=new AudioContextClass();
+          themeGain=themeContext.createGain();
+          themeGain.gain.value=THEME_VOLUME;
+          themeSource=themeContext.createMediaElementSource(ambient);
+          themeSource.connect(themeGain);
+          themeGain.connect(themeContext.destination);
+          ambient.volume=1;
+        }
+        if(themeContext.state!=="running")resume=themeContext.resume();
+      }catch(e){if(!themeSource)ambient.volume=THEME_VOLUME;}
+    }
+  }
+  const playback=ambient.play();
+  return Promise.all([resume,playback]);
+}
 const documentary=document.getElementById("documentary");
 let documentaryPlayer;
 let listenRequested=false;
@@ -1682,8 +1708,9 @@ document.head.appendChild(youtubeApi);
 listen.addEventListener("click",async()=>{
   if(listenRequested){listenRequested=false;ambient.pause();videoCommand("pauseVideo");listen.textContent="listen";listen.setAttribute("aria-pressed","false");status.hidden=true;return;}
   listenRequested=true;
+  const themePlayback=startTheme();
   videoCommand("setVolume",75);videoCommand("unMute");videoCommand("playVideo");
-  try{await ambient.play();if(!listenRequested){ambient.pause();return;}listen.textContent="pause";listen.setAttribute("aria-pressed","true");status.hidden=true;}
-  catch(e){if(!listenRequested)return;listen.textContent="pause";listen.setAttribute("aria-pressed","true");status.textContent="Soundtrack not available yet.";status.hidden=false;}
+  try{await themePlayback;if(!listenRequested){ambient.pause();return;}listen.textContent="pause";listen.setAttribute("aria-pressed","true");status.hidden=true;}
+  catch(e){if(!listenRequested)return;listenRequested=false;ambient.pause();videoCommand("mute");videoCommand("pauseVideo");listen.textContent="listen";listen.setAttribute("aria-pressed","false");status.textContent="Tap listen again to enable audio.";status.hidden=false;}
 });
 </script></body></html>
