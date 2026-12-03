@@ -137,9 +137,16 @@ a,a:link,a:visited,a:hover,a:active,a:focus-visible,.links button,.links button:
 .tv-wordmark{font-family:Arial,Helvetica,sans-serif;font-size:31px;font-weight:500;letter-spacing:-1.5px;line-height:1;white-space:nowrap;color:#f7f0e2;text-align:center;margin:0 0 14px;user-select:none;-webkit-user-select:none;pointer-events:none;text-shadow:0 .4px .6px rgba(255,244,217,.20),.5px 1px 1px rgba(48,8,8,.22)}
 .player-home{width:min(75vw,950px,calc((100dvh - 205px)*16/9))}
 @media(max-width:700px){.tv-wordmark{margin-bottom:12px}}
+
+.tv-wordmark{perspective:1400px;pointer-events:auto}
+.tv-wordmark-button{appearance:none;-webkit-appearance:none;display:inline-block;vertical-align:top;border:0;background:none;padding:0;margin:0;color:inherit;font:inherit;letter-spacing:inherit;text-shadow:inherit;cursor:pointer;touch-action:manipulation;perspective:1400px}
+.tv-wordmark-spinner{display:inline-block;position:relative;transform-style:preserve-3d;-webkit-transform-style:preserve-3d;will-change:transform}
+.tv-wordmark-face{display:inline-block;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.tv-wordmark-face.back{position:absolute;inset:0;transform:rotateY(180deg) scaleX(-1)}
+.tv-wordmark-button:focus-visible{outline:1px solid currentColor;outline-offset:4px}
 </style></head><body>
 <div class="top-bar show" id="top-bar"><button class="top-trigger ready" id="date-trigger" aria-label="Toggle horizontal movement" aria-pressed="false"></button><button class="top-trigger ready" id="location-trigger" aria-label="Toggle diagonal movement" aria-pressed="false">LOS ANGELES</button><button class="top-trigger ready" id="time-trigger" aria-label="Toggle vertical movement" aria-pressed="false"></button></div>
-<div class="center"><div class="player-home"><div class="tv-wordmark" aria-label="11:59">11:59</div><h1 class="film-title"><a href="https://en.wikipedia.org/wiki/Frownland_(film)" target="_blank" rel="noopener noreferrer">Frownland (2007) - dir. Ronald Bronstein</a></h1><div id="player"><iframe id="documentary" title="Selected film" src="about:blank" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div><div class="links"><button type="button" id="listen" aria-pressed="false">listen</button><button type="button" id="dice" aria-label="Change film">🎲</button><a href="https://eleven59.com/">eleven59.com</a></div><p id="listen-status" role="status" hidden></p></div></div>
+<div class="center"><div class="player-home"><div class="tv-wordmark"><button class="tv-wordmark-button" type="button" aria-label="11:59: speed up rotation"><span class="tv-wordmark-spinner" aria-hidden="true"><span class="tv-wordmark-face">11:59</span><span class="tv-wordmark-face back">11:59</span></span></button></div><h1 class="film-title"><a href="https://en.wikipedia.org/wiki/Frownland_(film)" target="_blank" rel="noopener noreferrer">Frownland (2007) - dir. Ronald Bronstein</a></h1><div id="player"><iframe id="documentary" title="Selected film" src="about:blank" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div><div class="links"><button type="button" id="listen" aria-pressed="false">listen</button><button type="button" id="dice" aria-label="Change film">🎲</button><a href="https://eleven59.com/">eleven59.com</a></div><p id="listen-status" role="status" hidden></p></div></div>
 <audio id="ambient" preload="none" muted></audio>
 <script>
 const coin=document.getElementById("player"),dateTrigger=document.getElementById("date-trigger"),locationTrigger=document.getElementById("location-trigger"),timeTrigger=document.getElementById("time-trigger");
@@ -1771,4 +1778,8 @@ listen.addEventListener("click",()=>{
   if(listenRequested&&!starting){videoExplicitlyPaused=true;manuallyPaused=true;listenRequested=false;clearUnlock();stopTheme();safeVideo("pauseVideo");listen.textContent="listen";listen.setAttribute("aria-pressed","false");status.hidden=true;return;}
   activateSound();
 });
-</script></body></html>
+</script>
+<script>
+(()=>{const button=document.querySelector(".tv-wordmark-button"),spinner=button.querySelector(".tv-wordmark-spinner"),reduce=matchMedia("(prefers-reduced-motion: reduce)");const rotationDuration=9000,coinSpinDuration=3400,coinSpinDegrees=360;let mode=reduce.matches?2:0,angle=0,last=performance.now(),impulseStart=last,impulsePrevious=0;function coinSpinProgress(t){const t2=t*t,t3=t2*t,t4=t3*t,t5=t4*t,t6=t5*t,t7=t6*t;return 21*t2-70*t3+105*t4-84*t5+35*t6-6*t7;}function tick(now){const dt=Math.max(0,now-last);last=now;if(mode!==2){angle+=360*dt/rotationDuration;if(mode===1){const elapsed=Math.max(0,now-impulseStart),cycles=Math.floor(elapsed/coinSpinDuration),t=(elapsed%coinSpinDuration)/coinSpinDuration;const impulse=coinSpinDegrees*(cycles+coinSpinProgress(t));angle+=impulse-impulsePrevious;impulsePrevious=impulse;}angle%=360;}spinner.style.transform="rotateY("+angle+"deg)";requestAnimationFrame(tick);}function label(){button.setAttribute("aria-label",["11:59: speed up rotation","11:59: stop rotation","11:59: resume rotation"][mode]);}button.addEventListener("click",()=>{mode=(mode+1)%3;last=performance.now();if(mode===1){impulseStart=last;impulsePrevious=0;}if(mode===2)angle=0;spinner.style.transform="rotateY("+angle+"deg)";label();});label();requestAnimationFrame(tick);})();
+</script>
+</body></html>
