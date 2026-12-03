@@ -132,9 +132,14 @@ a,a:link,a:visited,a:hover,a:active,a:focus-visible,.links button,.links button:
 .links #dice{position:static;top:auto;left:auto;transform:none;display:grid;place-items:center;padding:1px 8px;font-size:14px;line-height:18px;text-decoration:none;opacity:1}
 .film-title{margin-bottom:10px}
 .player-home{width:min(75vw,950px,calc((100dvh - 160px)*16/9))}
+
+/* Identity wordmark: same typography as eleven59.com ABOUT overlay. */
+.tv-wordmark{font-family:Arial,Helvetica,sans-serif;font-size:31px;font-weight:500;letter-spacing:-1.5px;line-height:1;white-space:nowrap;color:#f7f0e2;text-align:center;margin:0 0 14px;user-select:none;-webkit-user-select:none;pointer-events:none;text-shadow:0 .4px .6px rgba(255,244,217,.20),.5px 1px 1px rgba(48,8,8,.22)}
+.player-home{width:min(75vw,950px,calc((100dvh - 205px)*16/9))}
+@media(max-width:700px){.tv-wordmark{margin-bottom:12px}}
 </style></head><body>
 <div class="top-bar show" id="top-bar"><button class="top-trigger ready" id="date-trigger" aria-label="Toggle horizontal movement" aria-pressed="false"></button><button class="top-trigger ready" id="location-trigger" aria-label="Toggle diagonal movement" aria-pressed="false">LOS ANGELES</button><button class="top-trigger ready" id="time-trigger" aria-label="Toggle vertical movement" aria-pressed="false"></button></div>
-<div class="center"><div class="player-home"><h1 class="film-title"><a href="https://en.wikipedia.org/wiki/Frownland_(film)" target="_blank" rel="noopener noreferrer">Frownland (2007) - dir. Ronald Bronstein</a></h1><div id="player"><iframe id="documentary" title="Selected film" src="about:blank" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div><div class="links"><button type="button" id="listen" aria-pressed="false">listen</button><button type="button" id="dice" aria-label="Change film">🎲</button><a href="https://eleven59.com/">eleven59.com</a></div><p id="listen-status" role="status" hidden></p></div></div>
+<div class="center"><div class="player-home"><div class="tv-wordmark" aria-label="11:59">11:59</div><h1 class="film-title"><a href="https://en.wikipedia.org/wiki/Frownland_(film)" target="_blank" rel="noopener noreferrer">Frownland (2007) - dir. Ronald Bronstein</a></h1><div id="player"><iframe id="documentary" title="Selected film" src="about:blank" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div><div class="links"><button type="button" id="listen" aria-pressed="false">listen</button><button type="button" id="dice" aria-label="Change film">🎲</button><a href="https://eleven59.com/">eleven59.com</a></div><p id="listen-status" role="status" hidden></p></div></div>
 <audio id="ambient" preload="none" muted></audio>
 <script>
 const coin=document.getElementById("player"),dateTrigger=document.getElementById("date-trigger"),locationTrigger=document.getElementById("location-trigger"),timeTrigger=document.getElementById("time-trigger");
