@@ -1680,13 +1680,14 @@ function startTheme(){stopTheme();return Promise.resolve();}
 const documentary=document.getElementById("documentary");
 let documentaryPlayer;
 const films=[{"id":"3K0VVbe17hQ","start":40,"title":"Frownland (2007) - dir. Ronald Bronstein","link":"https://en.wikipedia.org/wiki/Frownland_(film)"},{"id":"boDgkH7Yw-0","start":0,"title":"Cube (1997) - dir. Vincenzo Natali","link":"https://en.wikipedia.org/wiki/Cube_(1997_film)"},{"id":"FPvrKNzrSAA","start":113,"title":"Elevated - Vincenzo Natali (1996)","link":"https://en.wikipedia.org/wiki/Elevated_(film)"},{"id":"0Vkq-4r_jpo","start":198,"title":"Swimmer (2012) - dir. Lynne Ramsay","link":"https://en.wikipedia.org/wiki/Swimmer_(2012_film)"},{"id":"e6t7MlE7hj0","start":200,"title":"Rally (2024) - dir. Santiago Menghini","link":"https://www.shortoftheweek.com/2024/11/20/rally/"},{"id":"Ou0BUkKhUpk","start":90,"title":"How to Hypnotize People: Volume 1 - prod. Marshall Sylver","link":"https://www.ebay.com/itm/267499828794"},{"id":"XB401RfGMlM","start":73,"title":"Willy Wonka & the Chocolate Factory - dir. Mel Stuart","link":"https://en.wikipedia.org/wiki/Willy_Wonka_%26_the_Chocolate_Factory"}];
-let currentFilm=0, filmOrder=[], lastLoopAt=0;
+let currentFilm=0, filmOrder=films.map((_,i)=>i).filter(i=>i!==0), lastLoopAt=0;
+for(let i=filmOrder.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[filmOrder[i],filmOrder[j]]=[filmOrder[j],filmOrder[i]];}
 function restartFilm(player){lastLoopAt=performance.now();player.seekTo(films[currentFilm].start,true);player.playVideo();}
 // Seek just before the end to avoid the YouTube end screen; retain ENDED as a fallback.
 setInterval(()=>{try{const p=documentaryPlayer;if(!p||p.getPlayerState()!==1||performance.now()-lastLoopAt<1200)return;const d=p.getDuration(),t=p.getCurrentTime();if(p.getVideoData().video_id!==films[currentFilm].id)return;if(d>films[currentFilm].start+1&&t>=d-0.22)restartFilm(p);}catch(e){}},80);
 const filmTitle=document.querySelector(".film-title a");
 function nextFilm(){
- if(!filmOrder.length){filmOrder=films.map((_,i)=>i).filter(i=>i!==currentFilm);for(let i=filmOrder.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[filmOrder[i],filmOrder[j]]=[filmOrder[j],filmOrder[i]];}}
+ if(!filmOrder.length){filmOrder=films.map((_,i)=>i);for(let i=filmOrder.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[filmOrder[i],filmOrder[j]]=[filmOrder[j],filmOrder[i]];}if(filmOrder.length>1&&filmOrder[filmOrder.length-1]===currentFilm){const j=Math.floor(Math.random()*(filmOrder.length-1));[filmOrder[j],filmOrder[filmOrder.length-1]]=[filmOrder[filmOrder.length-1],filmOrder[j]];}}
  currentFilm=filmOrder.pop();lastLoopAt=0;const film=films[currentFilm];filmTitle.textContent=film.title;filmTitle.href=film.link;documentary.title=film.title;
  if(documentaryPlayer&&typeof documentaryPlayer.loadVideoById==="function"){try{documentaryPlayer.loadVideoById({videoId:film.id,startSeconds:film.start});documentaryPlayer.setVolume(75);if(listenRequested)documentaryPlayer.unMute();else documentaryPlayer.mute();return;}catch(e){}}
  documentary.src="https://www.youtube.com/embed/"+film.id+"?autoplay=1&mute="+(listenRequested?0:1)+"&start="+film.start+"&cc_load_policy=0&playsinline=1&enablejsapi=1";
