@@ -1678,9 +1678,14 @@ function stopTheme(){
   if(themeSource){try{themeSource.stop();}catch(e){}themeSource=null;}
 }
 function startTheme(){stopTheme();return Promise.resolve();}
-const documentary=document.getElementById("documentary");
+let documentary=document.getElementById("documentary");
+let vimeoPlayer=null, playerGeneration=0;
+const vimeoScript=document.createElement("script");vimeoScript.src="https://player.vimeo.com/api/player.js";document.head.appendChild(vimeoScript);
+function newFrame(src,title){const old=documentary;const frame=document.createElement("iframe");frame.id="documentary";frame.title=title;frame.allow="autoplay; encrypted-media; picture-in-picture; fullscreen";frame.allowFullscreen=true;frame.src=src;old.replaceWith(frame);documentary=frame;return frame;}
+function mountVimeo(film){const generation=++playerGeneration;const frame=newFrame("https://player.vimeo.com/video/"+film.id+"?autoplay=1&muted="+(listenRequested?0:1)+"&playsinline=1&loop=0#t="+film.start+"s",film.title);function attach(){if(generation!==playerGeneration)return;if(!window.Vimeo?.Player){setTimeout(attach,200);return;}const p=new Vimeo.Player(frame);vimeoPlayer=p;let looping=false;const restart=()=>{if(looping||generation!==playerGeneration||videoExplicitlyPaused)return;looping=true;p.setCurrentTime(film.start).then(()=>p.play()).catch(()=>{}).finally(()=>{looping=false;});};p.on("ended",restart);p.on("timeupdate",e=>{if(e.duration>film.start+1&&e.seconds>=e.duration-.22)restart();});p.ready().then(async()=>{if(generation!==playerGeneration)return;await p.setMuted(!listenRequested);await p.setVolume(.75).catch(()=>{});await p.setCurrentTime(film.start).catch(()=>{});if(!videoExplicitlyPaused)await p.play();}).catch(()=>{});}attach();}
+function mountYouTube(film){++playerGeneration;vimeoPlayer=null;const frame=newFrame("https://www.youtube.com/embed/"+film.id+"?autoplay=1&mute="+(listenRequested?0:1)+"&start="+film.start+"&cc_load_policy=0&playsinline=1&enablejsapi=1&origin="+encodeURIComponent(location.origin),film.title);if(window.YT?.Player)initYouTube();}
 let documentaryPlayer, autoplayRetryUsed=false;
-const films=[{"id":"3K0VVbe17hQ","start":40,"title":"Frownland (2007) - dir. Ronald Bronstein","link":"https://en.wikipedia.org/wiki/Frownland_(film)"},{"id":"boDgkH7Yw-0","start":0,"title":"Cube (1997) - dir. Vincenzo Natali","link":"https://en.wikipedia.org/wiki/Cube_(1997_film)"},{"id":"FPvrKNzrSAA","start":113,"title":"Elevated - Vincenzo Natali (1996)","link":"https://en.wikipedia.org/wiki/Elevated_(film)"},{"id":"0Vkq-4r_jpo","start":198,"title":"Swimmer (2012) - dir. Lynne Ramsay","link":"https://en.wikipedia.org/wiki/Swimmer_(2012_film)"},{"id":"e6t7MlE7hj0","start":200,"title":"Rally (2024) - dir. Santiago Menghini","link":"https://www.shortoftheweek.com/2024/11/20/rally/"},{"id":"XB401RfGMlM","start":73,"title":"Willy Wonka & the Chocolate Factory - dir. Mel Stuart","link":"https://en.wikipedia.org/wiki/Willy_Wonka_%26_the_Chocolate_Factory"},{"id":"CyzQaGAcYOA","start":120,"title":"My Josephine - dir. Barry Jenkins","link":"https://www.lecinemaclub.com/archives/my-josephine/"},{"id":"NiNPC6HrCCI","start":126,"title":"Babylon (2022) - dir. Damien Chazelle","link":"https://en.wikipedia.org/wiki/Babylon_(2022_film)"}];
+const films=[{"id":"3K0VVbe17hQ","start":40,"title":"Frownland (2007) - dir. Ronald Bronstein","link":"https://en.wikipedia.org/wiki/Frownland_(film)"},{"id":"boDgkH7Yw-0","start":0,"title":"Cube (1997) - dir. Vincenzo Natali","link":"https://en.wikipedia.org/wiki/Cube_(1997_film)"},{"id":"FPvrKNzrSAA","start":113,"title":"Elevated - Vincenzo Natali (1996)","link":"https://en.wikipedia.org/wiki/Elevated_(film)"},{"id":"0Vkq-4r_jpo","start":198,"title":"Swimmer (2012) - dir. Lynne Ramsay","link":"https://en.wikipedia.org/wiki/Swimmer_(2012_film)"},{"id":"e6t7MlE7hj0","start":200,"title":"Rally (2024) - dir. Santiago Menghini","link":"https://www.shortoftheweek.com/2024/11/20/rally/"},{"id":"XB401RfGMlM","start":73,"title":"Willy Wonka & the Chocolate Factory - dir. Mel Stuart","link":"https://en.wikipedia.org/wiki/Willy_Wonka_%26_the_Chocolate_Factory"},{"id":"CyzQaGAcYOA","start":120,"title":"My Josephine - dir. Barry Jenkins","link":"https://www.lecinemaclub.com/archives/my-josephine/"},{"id":"NiNPC6HrCCI","start":126,"title":"Babylon (2022) - dir. Damien Chazelle","link":"https://en.wikipedia.org/wiki/Babylon_(2022_film)"},{"id":"296679784","provider":"vimeo","start":40,"title":"Define Beauty: Process (2018) - dir Rhea Dillon","link":"https://www.nowness.com/contributors/rhea-dillon/"}];
 let currentFilm=0, filmOrder=films.map((_,i)=>i).filter(i=>i!==0), lastLoopAt=0;
 for(let i=filmOrder.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[filmOrder[i],filmOrder[j]]=[filmOrder[j],filmOrder[i]];}
 function restartFilm(player){lastLoopAt=performance.now();player.seekTo(films[currentFilm].start,true);player.playVideo();}
@@ -1691,26 +1696,31 @@ function nextFilm(){
  videoExplicitlyPaused=false;
  if(!filmOrder.length){filmOrder=films.map((_,i)=>i);for(let i=filmOrder.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[filmOrder[i],filmOrder[j]]=[filmOrder[j],filmOrder[i]];}if(filmOrder.length>1&&filmOrder[filmOrder.length-1]===currentFilm){const j=Math.floor(Math.random()*(filmOrder.length-1));[filmOrder[j],filmOrder[filmOrder.length-1]]=[filmOrder[filmOrder.length-1],filmOrder[j]];}}
  currentFilm=filmOrder.pop();lastLoopAt=0;const film=films[currentFilm];filmTitle.textContent=film.title;filmTitle.href=film.link;documentary.title=film.title;
+ if(film.provider==="vimeo"){if(documentaryPlayer){try{documentaryPlayer.destroy();}catch(e){}documentaryPlayer=null;if(!documentary.isConnected){documentary=document.createElement("iframe");document.getElementById("player").appendChild(documentary);}}mountVimeo(film);return;}
+ if(vimeoPlayer||documentary.src.includes("player.vimeo.com")){mountYouTube(film);return;}
  if(documentaryPlayer&&typeof documentaryPlayer.loadVideoById==="function"){try{documentaryPlayer.loadVideoById({videoId:film.id,startSeconds:film.start});documentaryPlayer.setVolume(75);if(listenRequested)documentaryPlayer.unMute();else documentaryPlayer.mute();return;}catch(e){}}
  documentary.src="https://www.youtube.com/embed/"+film.id+"?autoplay=1&mute="+(listenRequested?0:1)+"&start="+film.start+"&cc_load_policy=0&playsinline=1&enablejsapi=1&origin="+encodeURIComponent(location.origin);
 }
 document.getElementById("dice").addEventListener("click",nextFilm);
 let listenRequested=false;
 function videoCommand(func,...args){
+  if(vimeoPlayer){const p=vimeoPlayer;const actions={setVolume:()=>p.setVolume(args[0]/100),unMute:()=>p.setMuted(false),mute:()=>p.setMuted(true),playVideo:()=>p.play(),pauseVideo:()=>p.pause()};if(actions[func])actions[func]().catch(()=>{});return;}
   if(documentaryPlayer&&typeof documentaryPlayer[func]==="function") documentaryPlayer[func](...args);
   else documentary.contentWindow?.postMessage(JSON.stringify({event:"command",func,args}),"https://www.youtube.com");
 }
 function disableCaptions(player){try{if(player.getOptions().includes("captions"))player.setOption("captions","track",{});}catch(e){}}
-window.onYouTubeIframeAPIReady=function(){
+function initYouTube(){
+ if(films[currentFilm].provider==="vimeo")return;
   documentaryPlayer=new YT.Player("documentary",{events:{onReady(event){const p=event.target;p.setVolume(75);disableCaptions(p);if(listenRequested)p.unMute();else p.mute();p.playVideo();for(const delay of [400,1200,2500])setTimeout(()=>{if(!document.hidden&&!videoExplicitlyPaused&&!listenRequested){try{if([-1,2,5].includes(p.getPlayerState())){p.mute();p.playVideo();}}catch(e){}}},delay);},onAutoplayBlocked(event){const p=event.target;if(!listenRequested&&!videoExplicitlyPaused&&!autoplayRetryUsed){autoplayRetryUsed=true;p.mute();p.playVideo();}},onApiChange(event){disableCaptions(event.target);},onStateChange(event){if(event.data===1)disableCaptions(event.target);if(event.data===0){restartFilm(event.target);}}}});
 };
+window.onYouTubeIframeAPIReady=initYouTube;
 const youtubeApi=document.createElement("script");
 youtubeApi.src="https://www.youtube.com/iframe_api";
 document.head.appendChild(youtubeApi);
 // Keep the first genuine mobile gesture available to unlock both audio sources.
 let manuallyPaused=true;
 let videoExplicitlyPaused=false;
-function resumeMutedAutoplay(){if(videoExplicitlyPaused||listenRequested)return;try{if(documentaryPlayer&&documentaryPlayer.getPlayerState()!==1){documentaryPlayer.mute();documentaryPlayer.playVideo();}}catch(e){}}
+function resumeMutedAutoplay(){if(videoExplicitlyPaused||listenRequested)return;if(vimeoPlayer){vimeoPlayer.setMuted(true).then(()=>vimeoPlayer?.play()).catch(()=>{});return;}try{if(documentaryPlayer&&documentaryPlayer.getPlayerState()!==1){documentaryPlayer.mute();documentaryPlayer.playVideo();}}catch(e){}}
 for(const type of ["pointerdown","touchend","keydown"])document.addEventListener(type,resumeMutedAutoplay,{capture:true,passive:true});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)resumeMutedAutoplay();});
 window.addEventListener("pageshow",resumeMutedAutoplay);
