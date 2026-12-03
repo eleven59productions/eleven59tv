@@ -128,7 +128,7 @@ a,a:link,a:visited,a:hover,a:active,a:focus-visible,.links button,.links button:
 </style></head><body>
 <div class="top-bar show" id="top-bar"><button class="top-trigger ready" id="date-trigger" aria-label="Toggle horizontal movement" aria-pressed="false"></button><button class="top-trigger ready" id="location-trigger" aria-label="Toggle diagonal movement" aria-pressed="false">LOS ANGELES</button><button class="top-trigger ready" id="time-trigger" aria-label="Toggle vertical movement" aria-pressed="false"></button></div>
 <div class="center"><div class="player-home"><h1 class="film-title"><a href="https://en.wikipedia.org/wiki/Frownland_(film)" target="_blank" rel="noopener noreferrer">Frownland (2007) - dir. Ronald Bronstein</a></h1><div id="player"><iframe id="documentary" title="Frownland (2007)" src="https://www.youtube.com/embed/3K0VVbe17hQ?autoplay=1&amp;mute=1&amp;start=40&amp;cc_load_policy=0&amp;playsinline=1&amp;enablejsapi=1" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div><div class="links"><a href="https://eleven59.com/">eleven59.com</a><button type="button" id="listen" aria-pressed="false">listen</button></div><button type="button" id="dice" aria-label="Change film">🎲🎲</button><p id="listen-status" role="status" hidden></p></div></div>
-<audio id="ambient" loop preload="auto" playsinline webkit-playsinline src="ambient.mp3"></audio>
+<audio id="ambient" preload="none" muted></audio>
 <script>
 const coin=document.getElementById("player"),dateTrigger=document.getElementById("date-trigger"),locationTrigger=document.getElementById("location-trigger"),timeTrigger=document.getElementById("time-trigger");
 const siteEntered=true,reducedMotion=matchMedia("(prefers-reduced-motion: reduce)");
@@ -1676,26 +1676,10 @@ function stopTheme(){
   ambient.pause();
   if(themeSource){try{themeSource.stop();}catch(e){}themeSource=null;}
 }
-function startTheme(){
-  if(!mobileAudio||!(window.AudioContext||window.webkitAudioContext)){
-    ambient.muted=false;ambient.volume=THEME_VOLUME;return ambient.play();
-  }
-  try{if(navigator.audioSession)navigator.audioSession.type="playback";}catch(e){}
-  const Context=window.AudioContext||window.webkitAudioContext;
-  if(!themeContext)themeContext=new Context();
-  const resumed=themeContext.resume();
-  if(!themeLoad)themeLoad=fetch(ambient.src).then(r=>{if(!r.ok)throw Error("Theme HTTP "+r.status);return r.arrayBuffer();}).then(bytes=>themeContext.decodeAudioData(bytes)).then(buffer=>{themeBuffer=buffer;return buffer;}).catch(e=>{themeLoad=null;throw e;});
-  return Promise.all([resumed,themeLoad]).then(()=>{
-    if(themeContext.state!=="running")throw Error("Audio context blocked");
-    if(themeSource)return;
-    const source=themeContext.createBufferSource(),gain=themeContext.createGain();
-    source.buffer=themeBuffer;source.loop=true;gain.gain.value=THEME_VOLUME;
-    source.connect(gain);gain.connect(themeContext.destination);source.start();themeSource=source;
-  }).catch(()=>{ambient.muted=false;return ambient.play();});
-}
+function startTheme(){stopTheme();return Promise.resolve();}
 const documentary=document.getElementById("documentary");
 let documentaryPlayer;
-const films=[{"id":"3K0VVbe17hQ","start":40,"title":"Frownland (2007) - dir. Ronald Bronstein","link":"https://en.wikipedia.org/wiki/Frownland_(film)"},{"id":"boDgkH7Yw-0","start":0,"title":"Cube (1997) - dir. Vincenzo Natali","link":"https://en.wikipedia.org/wiki/Cube_(1997_film)"},{"id":"FPvrKNzrSAA","start":3,"title":"Elevated - Vincenzo Natali (1996)","link":"https://en.wikipedia.org/wiki/Elevated_(film)"},{"id":"0Vkq-4r_jpo","start":0,"title":"Swimmer (2012) - dir. Lynne Ramsay","link":"https://en.wikipedia.org/wiki/Swimmer_(2012_film)"},{"id":"e6t7MlE7hj0","start":200,"title":"Rally (2024) - dir. Santiago Menghini","link":"https://www.shortoftheweek.com/2024/11/20/rally/"}];
+const films=[{"id":"3K0VVbe17hQ","start":40,"title":"Frownland (2007) - dir. Ronald Bronstein","link":"https://en.wikipedia.org/wiki/Frownland_(film)"},{"id":"boDgkH7Yw-0","start":0,"title":"Cube (1997) - dir. Vincenzo Natali","link":"https://en.wikipedia.org/wiki/Cube_(1997_film)"},{"id":"FPvrKNzrSAA","start":113,"title":"Elevated - Vincenzo Natali (1996)","link":"https://en.wikipedia.org/wiki/Elevated_(film)"},{"id":"0Vkq-4r_jpo","start":0,"title":"Swimmer (2012) - dir. Lynne Ramsay","link":"https://en.wikipedia.org/wiki/Swimmer_(2012_film)"},{"id":"e6t7MlE7hj0","start":200,"title":"Rally (2024) - dir. Santiago Menghini","link":"https://www.shortoftheweek.com/2024/11/20/rally/"}];
 let currentFilm=0, filmOrder=[];
 const filmTitle=document.querySelector(".film-title a");
 function nextFilm(){
