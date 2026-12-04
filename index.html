@@ -1785,7 +1785,7 @@ function tickNeverEnd(now,playing){
  if(!neverEnd||!playing||rotationBusy||videoExplicitlyPaused){neverEndLastTick=null;return;}
  if(neverEndLastTick!==null)neverEndElapsed+=Math.max(0,now-neverEndLastTick);
  neverEndLastTick=now;
- if(neverEndElapsed>=15000){resetNeverEndClock();nextFilm();}
+ if(neverEndElapsed>=11000){resetNeverEndClock();nextFilm();}
 }
 neverEndButton.addEventListener("click",()=>{
  neverEnd=!neverEnd;
