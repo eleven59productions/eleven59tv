@@ -1711,78 +1711,53 @@ function mountYouTube(film){++playerGeneration;autoplayRetryUsed=false;vimeoPlay
 let documentaryPlayer, autoplayRetryUsed=false;
 /* Curator-locked timecodes: Swimmer 3:18 and Babylon 2:30; change only on explicit user instruction. */
 const films=[{"id":"3K0VVbe17hQ","start":40,"title":"Frownland (2007) - dir. Ronald Bronstein","link":"https://en.wikipedia.org/wiki/Frownland_(film)"},{"id":"boDgkH7Yw-0","start":0,"title":"Cube (1997) - dir. Vincenzo Natali","link":"https://en.wikipedia.org/wiki/Cube_(1997_film)"},{"id":"FPvrKNzrSAA","start":113,"title":"Elevated - Vincenzo Natali (1996)","link":"https://en.wikipedia.org/wiki/Elevated_(film)"},{"id":"0Vkq-4r_jpo","start":198,"title":"Swimmer (2012) - dir. Lynne Ramsay","link":"https://en.wikipedia.org/wiki/Swimmer_(2012_film)"},{"id":"e6t7MlE7hj0","start":200,"title":"Rally (2024) - dir. Santiago Menghini","link":"https://www.shortoftheweek.com/2024/11/20/rally/"},{"id":"XB401RfGMlM","start":73,"title":"Willy Wonka & the Chocolate Factory - dir. Mel Stuart","link":"https://en.wikipedia.org/wiki/Willy_Wonka_%26_the_Chocolate_Factory"},{"id":"CyzQaGAcYOA","start":120,"title":"My Josephine - dir. Barry Jenkins","link":"https://www.lecinemaclub.com/archives/my-josephine/"},{"id":"NiNPC6HrCCI","start":150,"title":"Babylon (2022) - dir. Damien Chazelle","link":"https://en.wikipedia.org/wiki/Babylon_(2022_film)"},{"id":"296679784","provider":"vimeo","start":40,"title":"Define Beauty: Process (2018) - dir. Rhea Dillon","link":"https://www.nowness.com/contributors/rhea-dillon/"},{"id":"ZMDKBRQeZ8U","start":96,"title":"Two Seconds (1933) - dir. Mervyn LeRoy","link":"https://en.wikipedia.org/wiki/Two_Seconds"},{"id":"8ClNjQ2g148","start":155,"title":"Munchausen (2013) - dir. Ari Aster","link":"https://en.wikipedia.org/wiki/Munchausen_(2014_film)"},{"id":"57l8OBGmu3o","start":322,"title":"Hook (1991) - dir. Steven Spielberg","link":"https://en.wikipedia.org/wiki/Hook_(film)"},{"id":"RKOErq1-okU","start":22,"title":"Flight of Dragons (1982) - dirs. Jules Bass and Arthur Rankin Jr.","link":"https://en.wikipedia.org/wiki/The_Flight_of_Dragons"},{"id":"g0u0oEUcasU","start":2,"title":"Softbank Commercial (2008) - dir. Wes Anderson","link":"https://www.slashfilm.com/501720/wes-anderson-directs-brad-pitt/"},{"id":"SXMh8WrXShw","start":2,"title":"Skittles Touch Commercial (2007) - dir. Tom Kuntz","link":"https://www.commarts.com/project/14810/skittles-touch-tv-commercial"},{"id":"rC-wPteyl6U","start":10,"title":"Sony Bravia Paint Ad (2006) dir. Jonathan Glazer","link":"https://phoenixfireworks.co.uk/portfolio/sony-bravia-paint/"},{"id":"-5JF9Gq5tL4","start":180,"title":"Richard III (1955) - dir. Laurence Olivier","link":"https://en.wikipedia.org/wiki/Richard_III_(1955_film)"},{"id":"OqYTQB6lrQQ","start":28,"title":"Too Big to Fail (2011) - dir. Curtis Hanson","link":"https://en.wikipedia.org/wiki/Too_Big_to_Fail_(film)"},{"id":"fij_ixfjiZE","start":297,"title":"Margin Call (2011) - dir. J.C. Chandor","link":"https://en.wikipedia.org/wiki/Margin_Call"},{"id":"h8b6nOICXXI","start":144,"title":"Animatrix - World Record (2003) - dir. Takeshi Koike","link":"https://en.wikipedia.org/wiki/The_Animatrix"},{"id":"FXzGcnhmc-0","start":2926,"title":"The Red Shoes (1948) - dir. Michael Powell and Emeric Pressburger","link":"https://en.wikipedia.org/wiki/The_Red_Shoes_(1948_film)"},{"id":"jP7DtzyGZa8","start":65,"title":"Birth (2004) - dir. Jonathan Glazer","link":"https://en.wikipedia.org/wiki/Birth_(2004_film)"},{"id":"Bm7zI0ksExY","start":147,"title":"Puss in Boots: The Last Wish (2022) - dir. Joel Crawford","link":"https://en.wikipedia.org/wiki/Puss_in_Boots:_The_Last_Wish"},{"id":"7IkijbCLrYg","start":50,"title":"Medicine for Melancholy (2008) - dir. Barry Jenkins","link":"https://en.wikipedia.org/wiki/Medicine_for_Melancholy"},{"id":"0cZ4xgid1zI","start":213,"title":"Closer (2004) - dir. Mike Nichols","link":"https://en.wikipedia.org/wiki/Closer_(film)"},{"id":"2QuyOf_i9O0","start":76,"title":"Notes on a Scandal (2006) - dir. Richard Eyre","link":"https://en.wikipedia.org/wiki/Notes_on_a_Scandal_(film)"},{"id":"n2hXvFYBuB4","start":88,"title":"The Tragedy of Macbeth (2021) - dir. Joel Coen","link":"https://en.wikipedia.org/wiki/The_Tragedy_of_Macbeth_(2021_film)"},{"id":"NCUcTPK6BAo","start":58,"title":"The Green Knight (2021) - dir. David Lowery","link":"https://en.wikipedia.org/wiki/The_Green_Knight_(film)"},{"id":"jIYbJVJyEd4","start":65,"title":"The Invitation (2015) - dir. Karyn Kusama","link":"https://en.wikipedia.org/wiki/The_Invitation_(2015_film)"},{"id":"G4dRgqK-oWg","start":188,"title":"Red Rooms (2023) - dir. Pascal Plante","link":"https://en.wikipedia.org/wiki/Red_Rooms"},{"id":"zCuoYjnjFFw","start":32,"title":"Beau Is Afraid (2023) - dir. Ari Aster","link":"https://en.wikipedia.org/wiki/Beau_Is_Afraid"},{"id":"lT7FOjnGw1Q","start":1,"title":"Sexy Beast (2000) - dir. Jonathan Glazer","link":"https://en.wikipedia.org/wiki/Sexy_Beast"},{"id":"MQeF0pqD_fc","start":27,"title":"Saint Maud (2019) - dir. Rose Glass","link":"https://en.wikipedia.org/wiki/Saint_Maud"},{"id":"pb4j6mUf0t4","start":914,"title":"Black Orpheus (1959) - dir. Marcel Camus","link":"https://en.wikipedia.org/wiki/Black_Orpheus"},{"id":"pboogWV43ig","start":78,"title":"Ganja & Hess (1973) - dir. Bill Gunn","link":"https://en.wikipedia.org/wiki/Ganja_%26_Hess"},{"id":"UCKrBWMBB-Q","start":3,"title":"Skittles Singing Rabbit Commercial (2006) - dir. Tom Kuntz","link":"https://www.commarts.com/project/14451/skittles-trade-tv-commercial"},{"id":"BCJyGy6AFJo","start":2,"title":"The Truman Show (1998) - dir. Peter Weir","link":"https://en.wikipedia.org/wiki/The_Truman_Show"},{"id":"eOLVm_9UcRw","start":221,"title":"I Am Cuba (1964) - dir. Mikhail Kalatozov","link":"https://en.wikipedia.org/wiki/I_Am_Cuba"},{"id":"IejpzbxKUZE","start":147,"title":"Collateral (2004) - dir. Michael Mann","link":"https://en.wikipedia.org/wiki/Collateral_(film)"},{"id":"pCche7Po0oA","start":98,"title":"Tickle Monster (2016) - dir. Remi Weekes","link":"https://filmsandfestivals.britishcouncil.org/projects/tickle-monster"},{"id":"4Ili9pvlxdk","start":33,"title":"The Raft (2004) - dir. Bill Viola","link":"https://chazen.wisc.edu/bill-viola-the-raft-introductory-text/"},{"id":"zIcJkiVN0bs","start":7,"title":"Michael Clayton (2007) - dir. Tony Gilroy","link":"https://en.wikipedia.org/wiki/Michael_Clayton_(film)"},{"id":"PcZJjINpZwc","start":38,"title":"Elephant (2003) - dir. Gus Van Sant","link":"https://en.wikipedia.org/wiki/Elephant_(2003_film)"},{"id":"YPAb5eAU_DM","start":31,"title":"Synecdoche, New York (2008) - dir. Charlie Kaufman","link":"https://en.wikipedia.org/wiki/Synecdoche,_New_York"},{"id":"v45gFuEsKEI","start":217,"title":"Urban Legend (1998) - dir. Jamie Blanks","link":"https://en.wikipedia.org/wiki/Urban_Legend_(film)"},{"id":"-vul70kTZqw","start":96,"title":"Shoot (2014) - dir. Gaspar Noé","link":"https://mubi.com/en/us/films/shoot-2014"}];
-let currentFilm=-1,lastLoopAt=0,rotationBusy=false,rotationPlayed=false;
-let rotationConfirming=false,rotationTicket=null,rotationError=false;
-function confirmRotationPlayback(id){
- if(currentFilm<0||films[currentFilm].id!==id||rotationPlayed||rotationConfirming)return;
- rotationConfirming=true;
- const ticket=rotationTicket,generation=playerGeneration;
- withRotationLock(()=>{
-  const state=readRotationState();
-  if(state.pending?.ticket===ticket&&state.pending.id===id){
-   const seen=new Set(state.seen);seen.add(id);
-   writeRotationState({seen:[...seen],last:id,pending:null});
-  }
- }).then(()=>{
-  if(generation===playerGeneration&&rotationTicket===ticket){rotationPlayed=true;rotationError=false;}
- }).catch(()=>{if(generation===playerGeneration)rotationError=true;}).finally(()=>{rotationConfirming=false;});
-}
+let currentFilm=-1,lastLoopAt=0,rotationBusy=false,rotationError=false;
 const rotationIds=films.map(f=>f.id),rotationKey="eleven59.tv.rotation.v1";
-let rotationMemory={seen:[],last:null,pending:null};
+let rotationMemory={seen:[],last:null};
+function confirmRotationPlayback(id){if(currentFilm>=0&&films[currentFilm].id===id)rotationError=false;}
 function readRotationState(){
  try{const raw=localStorage.getItem(rotationKey);if(raw){const saved=JSON.parse(raw);if(saved&&Array.isArray(saved.seen))return saved;}}catch(e){}
  return rotationMemory;
 }
 function writeRotationState(state){rotationMemory=state;try{localStorage.setItem(rotationKey,JSON.stringify(state));}catch(e){}}
-function withRotationLock(fn){
- if(navigator.locks?.request)return navigator.locks.request(rotationKey,fn);
- return Promise.resolve().then(fn);
-}
 function drawUnseenFilm(state,ids,random=Math.random){
  const known=new Set(ids),seen=new Set(Array.isArray(state?.seen)?state.seen.filter(id=>known.has(id)):[]);
+ if(known.has(state?.pending?.id))seen.add(state.pending.id);
  let pool=ids.filter(id=>!seen.has(id));
- if(!pool.length){seen.clear();pool=ids.slice();if(pool.length>1&&pool.includes(state?.last))pool=pool.filter(id=>id!==state.last);}
+ const last=state?.pending?.id??state?.last;
+ if(!pool.length){seen.clear();pool=ids.slice();if(pool.length>1)pool=pool.filter(id=>id!==last);}
  if(!pool.length)throw Error("No films available");
- const id=pool[Math.floor(random()*pool.length)];
- return {id,state:{seen:[...seen],last:state?.last??null}};
+ const id=pool[Math.floor(random()*pool.length)];seen.add(id);
+ return {id,state:{seen:[...seen],last:id}};
 }
 function reserveUnseenFilm(){
- let state=readRotationState();
- if(state.pending&&rotationIds.includes(state.pending.id)&&!state.seen.includes(state.pending.id)){
-  rotationTicket=state.pending.ticket;return films.findIndex(f=>f.id===state.pending.id);
- }
- const chosen=drawUnseenFilm(state,rotationIds);
- const ticket=typeof crypto.randomUUID==="function"?crypto.randomUUID():Date.now()+"-"+Math.random();
- rotationTicket=ticket;
- writeRotationState({...chosen.state,pending:{id:chosen.id,ticket}});
+ const chosen=drawUnseenFilm(readRotationState(),rotationIds);
+ writeRotationState(chosen.state);
  return films.findIndex(f=>f.id===chosen.id);
 }
-function selectNextFilm(){return withRotationLock(reserveUnseenFilm);}
-// Advance only after a genuine end event; never bypass the shared rotation.
+function selectNextFilm(){
+ if(navigator.locks?.request)return navigator.locks.request(rotationKey,reserveUnseenFilm);
+ return Promise.resolve().then(reserveUnseenFilm);
+}
 function advanceAfterEnd(generation){
  if(generation!==playerGeneration||videoExplicitlyPaused)return;
- if(rotationBusy||rotationConfirming){setTimeout(()=>advanceAfterEnd(generation),100);return;}
- if(!rotationPlayed){confirmRotationPlayback(films[currentFilm].id);if(rotationConfirming)setTimeout(()=>advanceAfterEnd(generation),100);return;}
+ if(rotationBusy){setTimeout(()=>advanceAfterEnd(generation),100);return;}
  nextFilm();
 }
 const filmTitle=document.querySelector(".film-title a");
 function showNextFilm(index){
  ++playerGeneration;videoExplicitlyPaused=false;
- currentFilm=index;rotationPlayed=false;rotationError=false;lastLoopAt=0;const film=films[currentFilm];filmTitle.textContent=film.title;filmTitle.href=film.link;documentary.title=film.title;
+ currentFilm=index;rotationError=false;lastLoopAt=0;const film=films[currentFilm];filmTitle.textContent=film.title;filmTitle.href=film.link;documentary.title=film.title;
  if(documentaryPlayer){const oldFrame=documentary;try{documentaryPlayer.destroy();}catch(e){}documentaryPlayer=null;if(!oldFrame.isConnected){documentary=document.createElement("iframe");document.getElementById("player").appendChild(documentary);}}
  if(film.provider==="vimeo")mountVimeo(film);else mountYouTube(film);
 }
 const diceButton=document.getElementById("dice");
 async function nextFilm(){
- if(rotationBusy||currentFilm<0||rotationConfirming)return;
- if(!rotationPlayed){
-  if(rotationError){rotationBusy=true;try{showNextFilm(currentFilm);}finally{setTimeout(()=>{rotationBusy=false;},350);}}
-  else{try{videoCommand("playVideo");}catch(e){}}
-  return;
- }
+ if(rotationBusy||currentFilm<0)return;
  rotationBusy=true;
  try{const index=await selectNextFilm();showNextFilm(index);}
- finally{setTimeout(()=>{rotationBusy=false;},350);}
+ catch(e){console.error("Film selection failed",e);}
+ finally{rotationBusy=false;}
 }
 diceButton.addEventListener("click",nextFilm);
 let listenRequested=false;
@@ -1841,7 +1816,7 @@ status.hidden=true;
 async function startFilmRotation(){
  rotationBusy=true;
  try{
- currentFilm=await selectNextFilm();rotationPlayed=false;rotationError=false;
+ currentFilm=await selectNextFilm();rotationError=false;
  const initialFilm=films[currentFilm];filmTitle.textContent=initialFilm.title;filmTitle.href=initialFilm.link;
  if(initialFilm.provider==="vimeo")mountVimeo(initialFilm);else mountYouTube(initialFilm);
  document.head.appendChild(youtubeApi);
