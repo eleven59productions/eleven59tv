@@ -150,6 +150,7 @@ a,a:link,a:visited,a:hover,a:active,a:focus-visible,.links button,.links button:
 /* Preserve the existing layout while preventing narrow landscape overflow. */
 @media(max-height:380px){.player-home{width:min(75vw,950px,max(120px,calc((100dvh - 185px)*16/9)))}.film-title{overflow-wrap:anywhere}.top-bar{top:8px}}
 @media(hover:none),(pointer:coarse){.film-title a:hover:not(:focus-visible){color:#fff !important}.links #dice,.links #listen,.tv-wordmark-button{touch-action:manipulation}}
+#dice:disabled{cursor:default;opacity:.55;pointer-events:none}
 </style></head><body>
 <div class="top-bar show" id="top-bar"><button class="top-trigger ready" id="date-trigger" aria-label="Toggle horizontal movement" aria-pressed="false"></button><button class="top-trigger ready" id="location-trigger" aria-label="Toggle diagonal movement" aria-pressed="false">LOS ANGELES</button><button class="top-trigger ready" id="time-trigger" aria-label="Toggle vertical movement" aria-pressed="false"></button></div>
 <div class="center"><div class="player-home"><div class="tv-wordmark"><button class="tv-wordmark-button" type="button" aria-label="11:59: stop rotation"><span class="tv-wordmark-spinner" aria-hidden="true"><span class="tv-wordmark-face">11:59</span><span class="tv-wordmark-face back">11:59</span></span></button></div><h1 class="film-title"><a href="https://en.wikipedia.org/wiki/Frownland_(film)" target="_blank" rel="noopener noreferrer">Frownland (2007) - dir. Ronald Bronstein</a></h1><div id="player"><iframe id="documentary" title="Selected film" src="about:blank" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div><div class="links"><button type="button" id="listen" aria-pressed="false">listen</button><button type="button" id="dice" aria-label="Change film">🐇</button><a href="https://eleven59.com/">eleven59.com</a></div><p id="listen-status" role="status" hidden></p></div></div>
@@ -1706,20 +1707,21 @@ let documentary=document.getElementById("documentary");
 let vimeoPlayer=null, playerGeneration=0;
 const vimeoScript=document.createElement("script");vimeoScript.src="https://player.vimeo.com/api/player.js";document.head.appendChild(vimeoScript);
 function newFrame(src,title){const old=documentary;const frame=document.createElement("iframe");frame.id="documentary";frame.title=title;frame.allow="autoplay; encrypted-media; picture-in-picture; fullscreen";frame.allowFullscreen=true;frame.src=src;old.replaceWith(frame);documentary=frame;return frame;}
-function mountVimeo(film){const generation=++playerGeneration;const frame=newFrame("https://player.vimeo.com/video/"+film.id+"?autoplay=1&muted="+(listenRequested?0:1)+"&playsinline=1&loop=0#t="+film.start+"s",film.title);function attach(){if(generation!==playerGeneration)return;if(!window.Vimeo?.Player){setTimeout(attach,200);return;}const p=new Vimeo.Player(frame);vimeoPlayer=p;let looping=false;const restart=()=>{if(looping||generation!==playerGeneration||videoExplicitlyPaused)return;looping=true;p.setCurrentTime(film.start).then(()=>p.play()).catch(()=>{}).finally(()=>{looping=false;});};p.on("ended",()=>{if(generation===playerGeneration&&!videoExplicitlyPaused)advanceAfterEnd(generation);});p.on("error",()=>{if(generation===playerGeneration)rotationError=true;});p.on("playing",()=>{if(generation===playerGeneration&&vimeoPlayer===p)confirmRotationPlayback(film.id);});p.on("timeupdate",e=>{if(generation!==playerGeneration)return;if(e.seconds>film.start+.05&&!videoExplicitlyPaused)confirmRotationPlayback(film.id);});p.ready().then(async()=>{if(generation!==playerGeneration)return;await p.setMuted(!listenRequested);if(generation!==playerGeneration)return;await p.setVolume(.75).catch(()=>{});if(generation!==playerGeneration)return;await p.setCurrentTime(film.start).catch(()=>{});if(generation===playerGeneration&&!videoExplicitlyPaused)await p.play();}).catch(()=>{if(generation===playerGeneration)rotationError=true;});}attach();}
+function mountVimeo(film){const generation=++playerGeneration;const frame=newFrame("https://player.vimeo.com/video/"+film.id+"?autoplay=1&muted="+(listenRequested?0:1)+"&playsinline=1&loop=0#t="+film.start+"s",film.title);function attach(){if(generation!==playerGeneration)return;if(!window.Vimeo?.Player){setTimeout(attach,200);return;}const p=new Vimeo.Player(frame);vimeoPlayer=p;let looping=false;const restart=()=>{if(looping||generation!==playerGeneration||videoExplicitlyPaused)return;looping=true;p.setCurrentTime(film.start).then(()=>p.play()).catch(()=>{}).finally(()=>{looping=false;});};p.on("ended",()=>{if(generation===playerGeneration&&!videoExplicitlyPaused)advanceAfterEnd(generation);});p.on("error",()=>{if(generation===playerGeneration){rotationError=true;scheduleRotationUnlock();}});p.on("playing",()=>{if(generation===playerGeneration&&vimeoPlayer===p)confirmRotationPlayback(film.id);});p.on("timeupdate",e=>{if(generation!==playerGeneration)return;if(e.seconds>film.start+.05&&!videoExplicitlyPaused)confirmRotationPlayback(film.id);});p.ready().then(async()=>{if(generation!==playerGeneration)return;await p.setMuted(!listenRequested);if(generation!==playerGeneration)return;await p.setVolume(.75).catch(()=>{});if(generation!==playerGeneration)return;await p.setCurrentTime(film.start).catch(()=>{});if(generation===playerGeneration&&!videoExplicitlyPaused)await p.play();}).catch(()=>{if(generation===playerGeneration)rotationError=true;});}attach();}
 function mountYouTube(film){++playerGeneration;autoplayRetryUsed=false;vimeoPlayer=null;const frame=newFrame("https://www.youtube.com/embed/"+film.id+"?autoplay=1&mute="+(listenRequested?0:1)+"&start="+film.start+"&cc_load_policy=0&playsinline=1&enablejsapi=1&origin="+encodeURIComponent(location.origin),film.title);if(window.YT?.Player)initYouTube();}
 let documentaryPlayer, autoplayRetryUsed=false;
 /* Curator-locked timecodes: Swimmer 3:18 and Babylon 2:30; change only on explicit user instruction. */
 const films=[{"id":"3K0VVbe17hQ","start":40,"title":"Frownland (2007) - dir. Ronald Bronstein","link":"https://en.wikipedia.org/wiki/Frownland_(film)"},{"id":"boDgkH7Yw-0","start":0,"title":"Cube (1997) - dir. Vincenzo Natali","link":"https://en.wikipedia.org/wiki/Cube_(1997_film)"},{"id":"FPvrKNzrSAA","start":113,"title":"Elevated - Vincenzo Natali (1996)","link":"https://en.wikipedia.org/wiki/Elevated_(film)"},{"id":"0Vkq-4r_jpo","start":198,"title":"Swimmer (2012) - dir. Lynne Ramsay","link":"https://en.wikipedia.org/wiki/Swimmer_(2012_film)"},{"id":"e6t7MlE7hj0","start":200,"title":"Rally (2024) - dir. Santiago Menghini","link":"https://www.shortoftheweek.com/2024/11/20/rally/"},{"id":"XB401RfGMlM","start":73,"title":"Willy Wonka & the Chocolate Factory - dir. Mel Stuart","link":"https://en.wikipedia.org/wiki/Willy_Wonka_%26_the_Chocolate_Factory"},{"id":"CyzQaGAcYOA","start":120,"title":"My Josephine - dir. Barry Jenkins","link":"https://www.lecinemaclub.com/archives/my-josephine/"},{"id":"NiNPC6HrCCI","start":150,"title":"Babylon (2022) - dir. Damien Chazelle","link":"https://en.wikipedia.org/wiki/Babylon_(2022_film)"},{"id":"296679784","provider":"vimeo","start":40,"title":"Define Beauty: Process (2018) - dir. Rhea Dillon","link":"https://www.nowness.com/contributors/rhea-dillon/"},{"id":"ZMDKBRQeZ8U","start":96,"title":"Two Seconds (1933) - dir. Mervyn LeRoy","link":"https://en.wikipedia.org/wiki/Two_Seconds"},{"id":"8ClNjQ2g148","start":155,"title":"Munchausen (2013) - dir. Ari Aster","link":"https://en.wikipedia.org/wiki/Munchausen_(2014_film)"},{"id":"57l8OBGmu3o","start":322,"title":"Hook (1991) - dir. Steven Spielberg","link":"https://en.wikipedia.org/wiki/Hook_(film)"},{"id":"RKOErq1-okU","start":22,"title":"Flight of Dragons (1982) - dirs. Jules Bass and Arthur Rankin Jr.","link":"https://en.wikipedia.org/wiki/The_Flight_of_Dragons"},{"id":"g0u0oEUcasU","start":2,"title":"Softbank Commercial (2008) - dir. Wes Anderson","link":"https://www.slashfilm.com/501720/wes-anderson-directs-brad-pitt/"},{"id":"SXMh8WrXShw","start":2,"title":"Skittles Touch Commercial (2007) - dir. Tom Kuntz","link":"https://www.commarts.com/project/14810/skittles-touch-tv-commercial"},{"id":"rC-wPteyl6U","start":10,"title":"Sony Bravia Paint Ad (2006) dir. Jonathan Glazer","link":"https://phoenixfireworks.co.uk/portfolio/sony-bravia-paint/"},{"id":"-5JF9Gq5tL4","start":180,"title":"Richard III (1955) - dir. Laurence Olivier","link":"https://en.wikipedia.org/wiki/Richard_III_(1955_film)"},{"id":"OqYTQB6lrQQ","start":28,"title":"Too Big to Fail (2011) - dir. Curtis Hanson","link":"https://en.wikipedia.org/wiki/Too_Big_to_Fail_(film)"},{"id":"fij_ixfjiZE","start":297,"title":"Margin Call (2011) - dir. J.C. Chandor","link":"https://en.wikipedia.org/wiki/Margin_Call"},{"id":"h8b6nOICXXI","start":144,"title":"Animatrix - World Record (2003) - dir. Takeshi Koike","link":"https://en.wikipedia.org/wiki/The_Animatrix"},{"id":"FXzGcnhmc-0","start":2926,"title":"The Red Shoes (1948) - dir. Michael Powell and Emeric Pressburger","link":"https://en.wikipedia.org/wiki/The_Red_Shoes_(1948_film)"},{"id":"jP7DtzyGZa8","start":65,"title":"Birth (2004) - dir. Jonathan Glazer","link":"https://en.wikipedia.org/wiki/Birth_(2004_film)"},{"id":"Bm7zI0ksExY","start":147,"title":"Puss in Boots: The Last Wish (2022) - dir. Joel Crawford","link":"https://en.wikipedia.org/wiki/Puss_in_Boots:_The_Last_Wish"},{"id":"7IkijbCLrYg","start":50,"title":"Medicine for Melancholy (2008) - dir. Barry Jenkins","link":"https://en.wikipedia.org/wiki/Medicine_for_Melancholy"},{"id":"0cZ4xgid1zI","start":213,"title":"Closer (2004) - dir. Mike Nichols","link":"https://en.wikipedia.org/wiki/Closer_(film)"},{"id":"2QuyOf_i9O0","start":76,"title":"Notes on a Scandal (2006) - dir. Richard Eyre","link":"https://en.wikipedia.org/wiki/Notes_on_a_Scandal_(film)"},{"id":"n2hXvFYBuB4","start":88,"title":"The Tragedy of Macbeth (2021) - dir. Joel Coen","link":"https://en.wikipedia.org/wiki/The_Tragedy_of_Macbeth_(2021_film)"},{"id":"NCUcTPK6BAo","start":58,"title":"The Green Knight (2021) - dir. David Lowery","link":"https://en.wikipedia.org/wiki/The_Green_Knight_(film)"},{"id":"jIYbJVJyEd4","start":65,"title":"The Invitation (2015) - dir. Karyn Kusama","link":"https://en.wikipedia.org/wiki/The_Invitation_(2015_film)"},{"id":"G4dRgqK-oWg","start":188,"title":"Red Rooms (2023) - dir. Pascal Plante","link":"https://en.wikipedia.org/wiki/Red_Rooms"},{"id":"zCuoYjnjFFw","start":32,"title":"Beau Is Afraid (2023) - dir. Ari Aster","link":"https://en.wikipedia.org/wiki/Beau_Is_Afraid"},{"id":"lT7FOjnGw1Q","start":1,"title":"Sexy Beast (2000) - dir. Jonathan Glazer","link":"https://en.wikipedia.org/wiki/Sexy_Beast"},{"id":"MQeF0pqD_fc","start":27,"title":"Saint Maud (2019) - dir. Rose Glass","link":"https://en.wikipedia.org/wiki/Saint_Maud"},{"id":"pb4j6mUf0t4","start":914,"title":"Black Orpheus (1959) - dir. Marcel Camus","link":"https://en.wikipedia.org/wiki/Black_Orpheus"},{"id":"pboogWV43ig","start":78,"title":"Ganja & Hess (1973) - dir. Bill Gunn","link":"https://en.wikipedia.org/wiki/Ganja_%26_Hess"},{"id":"UCKrBWMBB-Q","start":3,"title":"Skittles Singing Rabbit Commercial (2006) - dir. Tom Kuntz","link":"https://www.commarts.com/project/14451/skittles-trade-tv-commercial"},{"id":"BCJyGy6AFJo","start":2,"title":"The Truman Show (1998) - dir. Peter Weir","link":"https://en.wikipedia.org/wiki/The_Truman_Show"},{"id":"eOLVm_9UcRw","start":221,"title":"I Am Cuba (1964) - dir. Mikhail Kalatozov","link":"https://en.wikipedia.org/wiki/I_Am_Cuba"},{"id":"IejpzbxKUZE","start":147,"title":"Collateral (2004) - dir. Michael Mann","link":"https://en.wikipedia.org/wiki/Collateral_(film)"},{"id":"pCche7Po0oA","start":98,"title":"Tickle Monster (2016) - dir. Remi Weekes","link":"https://filmsandfestivals.britishcouncil.org/projects/tickle-monster"},{"id":"4Ili9pvlxdk","start":33,"title":"The Raft (2004) - dir. Bill Viola","link":"https://chazen.wisc.edu/bill-viola-the-raft-introductory-text/"},{"id":"zIcJkiVN0bs","start":7,"title":"Michael Clayton (2007) - dir. Tony Gilroy","link":"https://en.wikipedia.org/wiki/Michael_Clayton_(film)"},{"id":"PcZJjINpZwc","start":38,"title":"Elephant (2003) - dir. Gus Van Sant","link":"https://en.wikipedia.org/wiki/Elephant_(2003_film)"},{"id":"YPAb5eAU_DM","start":31,"title":"Synecdoche, New York (2008) - dir. Charlie Kaufman","link":"https://en.wikipedia.org/wiki/Synecdoche,_New_York"},{"id":"v45gFuEsKEI","start":217,"title":"Urban Legend (1998) - dir. Jamie Blanks","link":"https://en.wikipedia.org/wiki/Urban_Legend_(film)"},{"id":"-vul70kTZqw","start":96,"title":"Shoot (2014) - dir. Gaspar Noé","link":"https://mubi.com/en/us/films/shoot-2014"},{"id":"aNSepdhwnm8","start":33,"title":"Nike Basketball Freestyle Commercial (2001) - dir. Paul Hunter","link":"https://www.vice.com/en/article/qa-director-paul-hunter-revisits-his-famous-2001-nike-basketball-freestyle-commercial/"},{"id":"qjHoedoSUXY","start":66,"title":"The Triangle (1991) - Michael Moschen","link":"https://thekidshouldseethis.com/post/michael-moschen-triangle-juggling-video"},{"id":"ee8Du8FavYQ","start":120,"title":"Uzumaki (2024) - dir. Hiroshi Nagahama","link":"https://en.wikipedia.org/wiki/Uzumaki_(TV_series)"},{"id":"2lXD0vv-ds8","start":142,"title":"Never Catch Me (2014) - dir. Hiro Murai","link":"https://nbhap.com/blog/flying-lotus-kendrick-lamar-never-catch-me"}];
-let currentFilm=-1,lastLoopAt=0,rotationBusy=false,rotationError=false;
+let currentFilm=-1,lastLoopAt=0,rotationBusy=false,rotationError=false,rotationUnlockTimer=null,rotationReady=false,rotationStartedAt=0;
 const rotationIds=films.map(f=>f.id),rotationKey="eleven59.tv.rotation.v1";
 let rotationMemory={seen:[],last:null};
-function confirmRotationPlayback(id){if(currentFilm>=0&&films[currentFilm].id===id)rotationError=false;}
+function confirmRotationPlayback(id){if(currentFilm>=0&&films[currentFilm].id===id){rotationError=false;rotationReady=true;scheduleRotationUnlock();}}
+let rotationStorageFailed=false;
 function readRotationState(){
- try{const raw=localStorage.getItem(rotationKey);if(raw){const saved=JSON.parse(raw);if(saved&&Array.isArray(saved.seen))return saved;}}catch(e){}
+ if(!rotationStorageFailed)try{const raw=localStorage.getItem(rotationKey);if(raw){const saved=JSON.parse(raw);if(saved&&Array.isArray(saved.seen))return saved;}}catch(e){rotationStorageFailed=true;}
  return rotationMemory;
 }
-function writeRotationState(state){rotationMemory=state;try{localStorage.setItem(rotationKey,JSON.stringify(state));}catch(e){}}
+function writeRotationState(state){rotationMemory=state;if(!rotationStorageFailed)try{localStorage.setItem(rotationKey,JSON.stringify(state));}catch(e){rotationStorageFailed=true;}}
 function drawUnseenFilm(state,ids,random=Math.random){
  const known=new Set(ids),seen=new Set(Array.isArray(state?.seen)?state.seen.filter(id=>known.has(id)):[]);
  if(known.has(state?.pending?.id))seen.add(state.pending.id);
@@ -1741,8 +1743,24 @@ function selectNextFilm(){
 }
 function advanceAfterEnd(generation){
  if(generation!==playerGeneration||videoExplicitlyPaused)return;
- if(rotationBusy){setTimeout(()=>advanceAfterEnd(generation),100);return;}
+ if(rotationBusy){setTimeout(()=>advanceAfterEnd(generation),150);return;}
  nextFilm();
+}
+function lockRotation(){
+ clearTimeout(rotationUnlockTimer);
+ rotationBusy=true;rotationReady=false;rotationStartedAt=performance.now();
+ diceButton.disabled=true;diceButton.setAttribute("aria-busy","true");
+}
+function scheduleRotationUnlock(){
+ if(!rotationBusy)return;
+ clearTimeout(rotationUnlockTimer);
+ const generation=playerGeneration;
+ // Ignore repeated taps during loading and allow recovery if the provider never reports playback.
+ const delay=rotationReady||rotationError?Math.max(0,1500-(performance.now()-rotationStartedAt)):Math.max(0,6000-(performance.now()-rotationStartedAt));
+ rotationUnlockTimer=setTimeout(()=>{
+  if(generation!==playerGeneration)return;
+  rotationBusy=false;diceButton.disabled=false;diceButton.removeAttribute("aria-busy");
+ },delay);
 }
 const filmTitle=document.querySelector(".film-title a");
 function showNextFilm(index){
@@ -1754,10 +1772,10 @@ function showNextFilm(index){
 const diceButton=document.getElementById("dice");
 async function nextFilm(){
  if(rotationBusy||currentFilm<0)return;
- rotationBusy=true;
+ lockRotation();
  try{const index=await selectNextFilm();showNextFilm(index);}
- catch(e){console.error("Film selection failed",e);}
- finally{rotationBusy=false;}
+ catch(e){rotationError=true;console.error("Film selection failed",e);}
+ finally{scheduleRotationUnlock();}
 }
 diceButton.addEventListener("click",nextFilm);
 let listenRequested=false;
@@ -1771,7 +1789,7 @@ function initYouTube(){
  if(currentFilm<0||films[currentFilm].provider==="vimeo"||documentaryPlayer)return;
  const generation=playerGeneration,filmId=films[currentFilm].id;
  const active=p=>generation===playerGeneration&&p===documentaryPlayer;
-  documentaryPlayer=new YT.Player("documentary",{events:{onReady(event){const p=event.target;if(!active(p))return;p.setVolume(75);disableCaptions(p);if(listenRequested)p.unMute();else p.mute();if(!videoExplicitlyPaused)p.playVideo();for(const delay of [400,1200,2500])setTimeout(()=>{if(active(p)&&!document.hidden&&!videoExplicitlyPaused&&!listenRequested){try{if([-1,2,5].includes(p.getPlayerState())){p.mute();p.playVideo();}}catch(e){}}},delay);},onAutoplayBlocked(event){const p=event.target;if(!active(p))return;if(!listenRequested&&!videoExplicitlyPaused&&!autoplayRetryUsed){autoplayRetryUsed=true;p.mute();p.playVideo();}},onError(event){if(active(event.target))rotationError=true;},onApiChange(event){if(active(event.target))disableCaptions(event.target);},onStateChange(event){if(!active(event.target))return;if(event.data===1){disableCaptions(event.target);try{if(event.target.getVideoData().video_id===filmId)confirmRotationPlayback(filmId);}catch(e){}}if(event.data===0&&!videoExplicitlyPaused){advanceAfterEnd(generation);}}}});
+  documentaryPlayer=new YT.Player("documentary",{events:{onReady(event){const p=event.target;if(!active(p))return;p.setVolume(75);disableCaptions(p);if(listenRequested)p.unMute();else p.mute();if(!videoExplicitlyPaused)p.playVideo();for(const delay of [400,1200,2500])setTimeout(()=>{if(active(p)&&!document.hidden&&!videoExplicitlyPaused&&!listenRequested){try{if([-1,2,5].includes(p.getPlayerState())){p.mute();p.playVideo();}}catch(e){}}},delay);},onAutoplayBlocked(event){const p=event.target;if(!active(p))return;if(!listenRequested&&!videoExplicitlyPaused&&!autoplayRetryUsed){autoplayRetryUsed=true;p.mute();p.playVideo();}},onError(event){if(active(event.target)){rotationError=true;scheduleRotationUnlock();}},onApiChange(event){if(active(event.target))disableCaptions(event.target);},onStateChange(event){if(!active(event.target))return;if(event.data===1){disableCaptions(event.target);try{if(event.target.getVideoData().video_id===filmId)confirmRotationPlayback(filmId);}catch(e){}}if(event.data===0&&!videoExplicitlyPaused){advanceAfterEnd(generation);}}}});
 };
 window.onYouTubeIframeAPIReady=initYouTube;
 const youtubeApi=document.createElement("script");
@@ -1814,13 +1832,13 @@ function unlockTheme(event){
 stopTheme();
 status.hidden=true;
 async function startFilmRotation(){
- rotationBusy=true;
+ lockRotation();
  try{
  currentFilm=await selectNextFilm();rotationError=false;
  const initialFilm=films[currentFilm];filmTitle.textContent=initialFilm.title;filmTitle.href=initialFilm.link;
  if(initialFilm.provider==="vimeo")mountVimeo(initialFilm);else mountYouTube(initialFilm);
  document.head.appendChild(youtubeApi);
- }finally{rotationBusy=false;}
+ }finally{scheduleRotationUnlock();}
 }
 startFilmRotation();
 listen.addEventListener("click",()=>{
