@@ -175,6 +175,14 @@ a,a:link,a:visited,a:hover,a:active,a:focus-visible,.links button,.links button:
 @media(max-width:700px){#channel-list{top:calc(48px + env(safe-area-inset-top));left:calc(18px + env(safe-area-inset-left));font-size:10px;line-height:17px}.links{font-size:10px;width:max(100%,min(96vw,460px))}body.programming-open .center{padding-top:110px;box-sizing:border-box}body.programming-open .player-home{width:min(75vw,950px,max(120px,calc((100dvh - 300px)*16/9)))}}
 @media(max-height:460px){body.programming-open .center{padding-top:0}#channel-list{top:40px;left:12px;font-size:9px;line-height:15px;background:#8f1616;padding:4px}body.programming-open .player-home{width:min(65vw,950px,max(120px,calc((100dvh - 205px)*16/9)))}}
 @media(max-width:360px){.links{font-size:9px}}
+/* Align channel list to the actual video midpoint, without moving the player horizontally. */
+#channel-list{top:var(--channel-midpoint,50%);transform:translateY(-50%);left:28px}
+body.programming-open .center{padding-top:0}
+@media(min-width:701px){body.programming-open .player-home{width:min(75vw,950px,calc((100dvh - 205px)*16/9))}}
+@media(max-width:700px){#channel-list{top:var(--channel-midpoint,50%);left:calc(18px + env(safe-area-inset-left));transform:translateY(-50%);background:#8f1616;padding:4px 6px 4px 0}body.programming-open .player-home{width:min(75vw,950px,max(120px,calc((100dvh - 205px)*16/9)))}}
+/* On narrow portrait screens, use the closest unobstructed space above the video. */
+@media(max-width:700px) and (orientation:portrait){#channel-list{top:var(--channel-portrait-top,48px);transform:none}body.programming-open .center{padding-top:110px}body.programming-open .player-home{width:min(75vw,950px,max(120px,calc((100dvh - 300px)*16/9)))}}
+@media(max-height:460px) and (orientation:landscape){#channel-list{top:var(--channel-midpoint,50%);left:12px;transform:translateY(-50%)}body.programming-open .player-home{width:min(65vw,950px,max(120px,calc((100dvh - 205px)*16/9)))}}
 </style></head><body>
 <div class="top-bar show" id="top-bar"><button class="top-trigger ready" id="date-trigger" aria-label="Toggle horizontal movement" aria-pressed="false"></button><button class="top-trigger ready" id="location-trigger" aria-label="Toggle diagonal movement" aria-pressed="false">LOS ANGELES</button><button class="top-trigger ready" id="time-trigger" aria-label="Toggle vertical movement" aria-pressed="false"></button></div>
 <div class="center"><div class="player-home"><div class="tv-wordmark"><button class="tv-wordmark-button" type="button" aria-label="11:59: stop rotation"><span class="tv-wordmark-spinner" aria-hidden="true"><span class="tv-wordmark-face">11:59</span><span class="tv-wordmark-face back">11:59</span></span></button></div><h1 class="film-title"><a href="https://en.wikipedia.org/wiki/Frownland_(film)" target="_blank" rel="noopener noreferrer">Frownland (2007) - dir. Ronald Bronstein</a></h1><div id="player"><iframe id="documentary" title="Selected film" src="about:blank" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div><div class="links"><button type="button" id="listen" aria-pressed="false">listen</button><button type="button" id="never-end" aria-pressed="true">eleven seconds</button><button type="button" id="dice" aria-label="Stumble to next film">stumble</button><button type="button" id="original-programming" aria-expanded="false" aria-controls="channel-list">original programming</button></div><div id="channel-actions" hidden><button type="button" data-program="current">CURRENT</button><button type="button" data-program="related">RELATED</button></div><p id="listen-status" role="status" hidden></p></div></div>
@@ -1846,10 +1854,26 @@ diceButton.addEventListener("click",()=>{
 });
 const originalButton=document.getElementById("original-programming"),channelList=document.getElementById("channel-list"),channelActions=document.getElementById("channel-actions");
 const channelButtons=[...channelList.querySelectorAll("[data-channel]")],programButtons=[...channelActions.querySelectorAll("[data-program]")];
+function alignChannelList(){
+ if(channelList.hidden)return;
+ const player=document.getElementById("player"),rect=player.getBoundingClientRect();
+ if(!rect.height)return;
+ const midpoint=rect.top+rect.height/2+window.scrollY;
+ const top=Math.max(48,rect.top+window.scrollY-channelList.offsetHeight-14);
+ channelList.style.setProperty("--channel-midpoint",midpoint+"px");
+ channelList.style.setProperty("--channel-portrait-top",top+"px");
+}
+window.addEventListener("resize",alignChannelList);
+if(typeof ResizeObserver!=="undefined"){
+ const channelLayoutObserver=new ResizeObserver(alignChannelList);
+ channelLayoutObserver.observe(document.getElementById("player"));
+ channelLayoutObserver.observe(document.querySelector(".player-home"));
+}
 function setProgrammingOpen(open){
  if(!open)pendingChannel=null;
  channelList.hidden=!open;originalButton.setAttribute("aria-expanded",String(open));document.body.classList.toggle("programming-open",open);
  channelActions.hidden=!open||selectedChannel===null;
+ if(open)requestAnimationFrame(alignChannelList);
 }
 originalButton.addEventListener("click",()=>setProgrammingOpen(channelList.hidden));
 channelButtons.forEach(button=>button.addEventListener("click",()=>{
