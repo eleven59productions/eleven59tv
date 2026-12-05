@@ -187,9 +187,16 @@ body.programming-open .center{padding-top:0}
 .film-title{transition:opacity .35s ease,visibility .35s ease}
 body.programming-open .film-title{opacity:0;visibility:hidden;pointer-events:none}
 @media(prefers-reduced-motion:reduce){.film-title{transition:none}}
+/* A quiet schedule beneath the channel controls, with a soft collapse on RELATED. */
+#channel-schedule{display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden;transition:grid-template-rows .4s ease,opacity .3s ease,visibility .4s;pointer-events:none;text-align:center}
+#channel-schedule.visible{grid-template-rows:1fr;opacity:1;visibility:visible}
+#channel-schedule .schedule-inner{min-height:0;overflow:hidden}
+#channel-next-up{padding-top:20px;font:400 9px/16px Arial,Helvetica,sans-serif;letter-spacing:1.2px;color:#fff}
+#channel-live-clock{margin-top:5px;font:400 8px/14px Arial,Helvetica,sans-serif;letter-spacing:1px;color:#fff;opacity:.65;font-variant-numeric:tabular-nums}
+@media(prefers-reduced-motion:reduce){#channel-schedule{transition:none}}
 </style></head><body>
 <div class="top-bar show" id="top-bar"><button class="top-trigger ready" id="date-trigger" aria-label="Toggle horizontal movement" aria-pressed="false"></button><button class="top-trigger ready" id="location-trigger" aria-label="Toggle diagonal movement" aria-pressed="false">LOS ANGELES</button><button class="top-trigger ready" id="time-trigger" aria-label="Toggle vertical movement" aria-pressed="false"></button></div>
-<div class="center"><div class="player-home"><div class="tv-wordmark"><button class="tv-wordmark-button" type="button" aria-label="11:59: stop rotation"><span class="tv-wordmark-spinner" aria-hidden="true"><span class="tv-wordmark-face">11:59</span><span class="tv-wordmark-face back">11:59</span></span></button></div><h1 class="film-title"><a href="https://en.wikipedia.org/wiki/Frownland_(film)" target="_blank" rel="noopener noreferrer">Frownland (2007) - dir. Ronald Bronstein</a></h1><div id="player"><iframe id="documentary" title="Selected film" src="about:blank" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div><div class="links"><button type="button" id="listen" aria-pressed="false">listen</button><button type="button" id="never-end" aria-pressed="true">eleven seconds</button><button type="button" id="dice" aria-label="Stumble to next film">stumble</button><button type="button" id="original-programming" aria-expanded="false" aria-controls="channel-list">original programming</button></div><div id="channel-actions" hidden><button type="button" data-program="current">CURRENT</button><button type="button" data-program="related">RELATED</button></div><p id="listen-status" role="status" hidden></p></div></div>
+<div class="center"><div class="player-home"><div class="tv-wordmark"><button class="tv-wordmark-button" type="button" aria-label="11:59: stop rotation"><span class="tv-wordmark-spinner" aria-hidden="true"><span class="tv-wordmark-face">11:59</span><span class="tv-wordmark-face back">11:59</span></span></button></div><h1 class="film-title"><a href="https://en.wikipedia.org/wiki/Frownland_(film)" target="_blank" rel="noopener noreferrer">Frownland (2007) - dir. Ronald Bronstein</a></h1><div id="player"><iframe id="documentary" title="Selected film" src="about:blank" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div><div class="links"><button type="button" id="listen" aria-pressed="false">listen</button><button type="button" id="never-end" aria-pressed="true">eleven seconds</button><button type="button" id="dice" aria-label="Stumble to next film">stumble</button><button type="button" id="original-programming" aria-expanded="false" aria-controls="channel-list">original programming</button></div><div id="channel-actions" hidden><button type="button" data-program="current">CURRENT</button><button type="button" data-program="related">RELATED</button></div><div id="channel-schedule" aria-hidden="true"><div class="schedule-inner"><div id="channel-next-up"></div><div id="channel-live-clock"></div></div></div><p id="listen-status" role="status" hidden></p></div></div>
 <nav id="channel-list" aria-label="Original programming channels" hidden><div class="channel-entry"><button type="button" data-channel="0" aria-pressed="false"><strong>Channel 001</strong><span>: Samir Rayani</span></button></div><div class="channel-entry"><button type="button" data-channel="1" aria-pressed="false"><strong>Channel 002</strong><span>: Kelly Patrice Brett</span></button></div><div class="channel-entry"><button type="button" data-channel="2" aria-pressed="false"><strong>Channel 003</strong><span>: Kyle Alex Brett</span></button></div><div class="channel-entry"><button type="button" data-channel="3" aria-pressed="false"><strong>Channel 004</strong><span>: Morehouse Filmmaker</span></button></div><div class="channel-entry"><button type="button" data-channel="4" aria-pressed="false"><strong>Channel 005</strong><span>: Chris Nolan</span></button></div></nav>
 <audio id="ambient" preload="none" muted></audio>
 <script>
@@ -1848,7 +1855,7 @@ diceButton.addEventListener("click",()=>{
  if(rotationBusy)return;
  if(activeProgram||!channelList.hidden){
   neverEnd=true;neverEndButton.setAttribute("aria-pressed","true");
-  selectedChannel=null;
+  selectedChannel=null;channelScheduleAt=null;channelScheduleKind=null;
   channelButtons.forEach(b=>b.setAttribute("aria-pressed","false"));
   programButtons.forEach(b=>b.setAttribute("aria-pressed","false"));
   setProgrammingOpen(false);
@@ -1873,10 +1880,22 @@ if(typeof ResizeObserver!=="undefined"){
  channelLayoutObserver.observe(document.getElementById("player"));
  channelLayoutObserver.observe(document.querySelector(".player-home"));
 }
+const channelSchedule=document.getElementById("channel-schedule"),channelNextUp=document.getElementById("channel-next-up"),channelLiveClock=document.getElementById("channel-live-clock");
+let channelScheduleAt=null,channelScheduleKind=null;
+function scheduleTime(date){return date.toLocaleTimeString("en-US",{timeZone:"America/Los_Angeles",hour:"numeric",minute:"2-digit"});}
+function updateChannelScheduleClock(){channelLiveClock.textContent=timeTrigger.textContent;}
+function updateChannelSchedule(){
+ const visible=!channelList.hidden&&selectedChannel!==null&&channelScheduleKind==="current"&&channelScheduleAt!==null;
+ if(visible){channelNextUp.textContent="NEXT UP AT "+scheduleTime(new Date(channelScheduleAt));updateChannelScheduleClock();}
+ channelSchedule.classList.toggle("visible",visible);
+ channelSchedule.setAttribute("aria-hidden",String(!visible));
+}
+setInterval(updateChannelScheduleClock,1000);
 function setProgrammingOpen(open){
  if(!open)pendingChannel=null;
  channelList.hidden=!open;originalButton.setAttribute("aria-expanded",String(open));document.body.classList.toggle("programming-open",open);
  channelActions.hidden=!open||selectedChannel===null;
+ updateChannelSchedule();
  if(open)requestAnimationFrame(alignChannelList);
 }
 originalButton.addEventListener("click",()=>setProgrammingOpen(channelList.hidden));
@@ -1893,6 +1912,8 @@ function channelFilm(index,kind){
 }
 function playChannel(index,kind){
  if(!channels[index]||!["current","related"].includes(kind))return;
+ if(channelScheduleKind!==kind||channelScheduleAt===null||selectedChannel!==activeProgram?.channel){channelScheduleAt=kind==="current"?Date.now()+30*60*1000:null;}
+ channelScheduleKind=kind;updateChannelSchedule();
  if(rotationBusy||currentFilm<0){pendingChannel={index,kind};return;}
  pendingChannel=null;
  lockRotation();
