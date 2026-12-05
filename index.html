@@ -1831,7 +1831,18 @@ async function nextFilm(){
  catch(e){rotationError=true;console.error("Film selection failed",e);}
  finally{scheduleRotationUnlock();}
 }
-diceButton.addEventListener("click",nextFilm);
+diceButton.addEventListener("click",()=>{
+ if(rotationBusy)return;
+ if(activeProgram||!channelList.hidden){
+  neverEnd=true;neverEndButton.setAttribute("aria-pressed","true");
+  selectedChannel=null;
+  channelButtons.forEach(b=>b.setAttribute("aria-pressed","false"));
+  programButtons.forEach(b=>b.setAttribute("aria-pressed","false"));
+  setProgrammingOpen(false);
+  resetNeverEndClock();
+ }
+ nextFilm();
+});
 const originalButton=document.getElementById("original-programming"),channelList=document.getElementById("channel-list"),channelActions=document.getElementById("channel-actions");
 const channelButtons=[...channelList.querySelectorAll("[data-channel]")],programButtons=[...channelActions.querySelectorAll("[data-program]")];
 function setProgrammingOpen(open){
