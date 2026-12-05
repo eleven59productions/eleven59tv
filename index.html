@@ -1752,7 +1752,24 @@ let vimeoPlayer=null, playerGeneration=0;
 const vimeoScript=document.createElement("script");vimeoScript.src="https://player.vimeo.com/api/player.js";document.head.appendChild(vimeoScript);
 function newFrame(src,title){const old=documentary;const frame=document.createElement("iframe");frame.id="documentary";frame.title=title;frame.allow="autoplay; encrypted-media; picture-in-picture; fullscreen";frame.allowFullscreen=true;frame.src=src;old.replaceWith(frame);documentary=frame;return frame;}
 function mountVimeo(film){programSeekPending=false;const generation=++playerGeneration;const frame=newFrame("https://player.vimeo.com/video/"+film.id+"?autoplay=1&muted="+(listenRequested?0:1)+"&playsinline=1&loop=0#t="+film.start+"s",film.title);function attach(){if(generation!==playerGeneration)return;if(!window.Vimeo?.Player){setTimeout(attach,200);return;}const p=new Vimeo.Player(frame);vimeoPlayer=p;let looping=false;const restart=()=>{if(looping||generation!==playerGeneration||videoExplicitlyPaused)return;looping=true;p.setCurrentTime(film.start).then(()=>p.play()).catch(()=>{}).finally(()=>{looping=false;});};p.on("ended",()=>{if(generation===playerGeneration&&!videoExplicitlyPaused)advanceAfterEnd(generation);});p.on("error",()=>{if(generation===playerGeneration){rotationError=true;scheduleRotationUnlock();}});p.on("playing",()=>{if(generation===playerGeneration&&vimeoPlayer===p){vimeoPlaying=true;confirmRotationPlayback(film.id);}});for(const name of ["pause","bufferstart","ended","error"])p.on(name,()=>{if(generation===playerGeneration){vimeoPlaying=false;neverEndLastTick=null;}});p.on("bufferend",()=>{p.getPaused().then(paused=>{if(generation===playerGeneration&&!paused)vimeoPlaying=true;}).catch(()=>{});});p.on("timeupdate",e=>{if(generation!==playerGeneration)return;if(e.seconds>film.start+.05&&!videoExplicitlyPaused)confirmRotationPlayback(film.id);});p.ready().then(async()=>{if(generation!==playerGeneration)return;await p.setMuted(!listenRequested);if(generation!==playerGeneration)return;await p.setVolume(.75).catch(()=>{});if(generation!==playerGeneration)return;await p.setCurrentTime(film.start).catch(()=>{});if(generation===playerGeneration&&!videoExplicitlyPaused)await p.play();}).catch(()=>{if(generation===playerGeneration)rotationError=true;});}attach();}
-function randomProgramStart(duration,random=Math.random){return Number.isFinite(duration)&&duration>0?duration*(.30+.15*random()):null;}
+// Original programming has an independent, persistent wall-clock timeline for each video.
+const programTimelineMemory=new Map();
+function programTimelinePosition(duration,anchor,now){
+ if(!Number.isFinite(duration)||duration<=0)return null;
+ return ((anchor.offset+Math.max(0,now-anchor.at)/1000)%duration+duration)%duration;
+}
+function programLivePosition(film,duration,now=Date.now(),random=Math.random){
+ if(!Number.isFinite(duration)||duration<=0)return null;
+ const key="eleven59.tv.program.timeline.v1."+film.channel+"."+film.kind+"."+film.id;
+ let anchor=programTimelineMemory.get(key);
+ if(!anchor)try{const saved=JSON.parse(localStorage.getItem(key));if(saved&&Number.isFinite(saved.at)&&Number.isFinite(saved.offset)&&saved.offset>=0)anchor=saved;}catch(e){}
+ if(!anchor){
+  anchor={at:now,offset:duration*(.33+.12*random())};
+  try{localStorage.setItem(key,JSON.stringify(anchor));}catch(e){}
+ }
+ programTimelineMemory.set(key,anchor);
+ return programTimelinePosition(duration,anchor,now);
+}
 let programSeekPending=false;
 function mountYouTube(film){++playerGeneration;autoplayRetryUsed=false;vimeoPlayer=null;programSeekPending=Boolean(film.kind);const frame=newFrame("https://www.youtube.com/embed/"+film.id+"?autoplay=1&mute="+(programSeekPending||!listenRequested?1:0)+"&start="+(programSeekPending?0:film.start)+"&cc_load_policy=0&playsinline=1&enablejsapi=1&origin="+encodeURIComponent(location.origin),film.title);if(window.YT?.Player)initYouTube();}
 let documentaryPlayer, autoplayRetryUsed=false;
@@ -1949,12 +1966,15 @@ function initYouTube(){
   if(!active(p)||!programSeekPending)return;
   let duration=0;try{duration=p.getDuration();}catch(e){}
   if(!(duration>0)&&attempts++<80){setTimeout(()=>prepareProgramStart(p),100);return;}
-  const target=randomProgramStart(duration)??film.start;
+  const target=programLivePosition(film,duration)??film.start;
   try{p.seekTo(target,true);}catch(e){}
   programSeekPending=false;
   try{if(listenRequested)p.unMute();else p.mute();if(videoExplicitlyPaused)p.pauseVideo();else p.playVideo();}catch(e){}
  }
-  documentaryPlayer=new YT.Player("documentary",{events:{onReady(event){const p=event.target;if(!active(p))return;p.setVolume(75);disableCaptions(p);if(programSeekPending)p.mute();else if(listenRequested)p.unMute();else p.mute();if(!videoExplicitlyPaused)p.playVideo();if(programSeekPending)prepareProgramStart(p);for(const delay of [400,1200,2500])setTimeout(()=>{if(active(p)&&!document.hidden&&!videoExplicitlyPaused&&!listenRequested){try{if([-1,2,5].includes(p.getPlayerState())){p.mute();p.playVideo();}}catch(e){}}},delay);},onAutoplayBlocked(event){const p=event.target;if(!active(p))return;if(!listenRequested&&!videoExplicitlyPaused&&!autoplayRetryUsed){autoplayRetryUsed=true;p.mute();p.playVideo();}},onError(event){if(active(event.target)){rotationError=true;scheduleRotationUnlock();}},onApiChange(event){if(active(event.target))disableCaptions(event.target);},onStateChange(event){if(!active(event.target))return;if(event.data!==1)neverEndLastTick=null;if(event.data===1){disableCaptions(event.target);try{if(event.target.getVideoData().video_id===filmId)confirmRotationPlayback(filmId);}catch(e){}}if(event.data===0&&!videoExplicitlyPaused&&!programSeekPending){advanceAfterEnd(generation);}}}});
+  documentaryPlayer=new YT.Player("documentary",{events:{onReady(event){const p=event.target;if(!active(p))return;p.setVolume(75);disableCaptions(p);if(programSeekPending)p.mute();else if(listenRequested)p.unMute();else p.mute();if(!videoExplicitlyPaused)p.playVideo();if(programSeekPending)prepareProgramStart(p);for(const delay of [400,1200,2500])setTimeout(()=>{if(active(p)&&!document.hidden&&!videoExplicitlyPaused&&!listenRequested){try{if([-1,2,5].includes(p.getPlayerState())){p.mute();p.playVideo();}}catch(e){}}},delay);},onAutoplayBlocked(event){const p=event.target;if(!active(p))return;if(!listenRequested&&!videoExplicitlyPaused&&!autoplayRetryUsed){autoplayRetryUsed=true;p.mute();p.playVideo();}},onError(event){if(active(event.target)){rotationError=true;scheduleRotationUnlock();}},onApiChange(event){if(active(event.target))disableCaptions(event.target);},onStateChange(event){if(!active(event.target))return;if(event.data!==1)neverEndLastTick=null;if(event.data===1){disableCaptions(event.target);try{if(event.target.getVideoData().video_id===filmId)confirmRotationPlayback(filmId);}catch(e){}}if(event.data===0&&!videoExplicitlyPaused&&!programSeekPending){
+ if(film.kind){try{const target=programLivePosition(film,event.target.getDuration());if(target!==null){event.target.seekTo(target,true);event.target.playVideo();}}catch(e){}}
+ else advanceAfterEnd(generation);
+ }}}});
 };
 window.onYouTubeIframeAPIReady=initYouTube;
 const youtubeApi=document.createElement("script");
