@@ -1880,7 +1880,7 @@ function scheduleTime(date){return date.toLocaleTimeString("en-US",{timeZone:"Am
 function updateChannelScheduleClock(){channelLiveClock.textContent=timeTrigger.textContent;}
 function updateChannelSchedule(){
  const visible=!channelList.hidden&&selectedChannel!==null&&channelScheduleKind==="current"&&channelScheduleAt!==null;
- if(visible){channelNextUp.textContent="NEXT UP AT "+scheduleTime(new Date(channelScheduleAt));updateChannelScheduleClock();}
+ if(visible){channelNextUp.textContent="NEXT UP AT "+scheduleTime(new Date(channelScheduleAt))+(selectedChannel===0?": Druski on GMA":"");updateChannelScheduleClock();}
  channelSchedule.classList.toggle("visible",visible);
  channelSchedule.setAttribute("aria-hidden",String(!visible));
 }
