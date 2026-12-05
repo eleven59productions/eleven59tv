@@ -161,7 +161,7 @@ a,a:link,a:visited,a:hover,a:active,a:focus-visible,.links button,.links button:
 @media(max-height:380px){.links{width:max(100%,min(90vw,320px));position:relative;left:50%;transform:translateX(-50%);font-size:11px}}
 /* Original programming: restrained editorial channel list. */
 #channel-list{position:absolute;top:76px;left:28px;z-index:101;max-width:calc(100vw - 56px);font-size:11px;line-height:20px;text-align:left;color:#fff}
-#channel-list[hidden],#channel-actions[hidden]{display:none!important}
+#channel-list[hidden]{display:none!important}
 .channel-entry button{appearance:none;border:0;background:none;color:inherit;font:inherit;text-align:left;padding:0;cursor:pointer;touch-action:manipulation}
 .channel-entry strong{font-weight:700;text-decoration:underline;text-underline-offset:2px}
 .channel-entry button[aria-pressed="true"] strong{color:#9ec5ff}
@@ -216,6 +216,21 @@ body.programming-open .film-title{opacity:0;visibility:hidden;pointer-events:non
  #channel-live-clock{margin-top:2px}
 }
 @media(prefers-reduced-motion:reduce){#channel-actions,#channel-actions[hidden],#channel-schedule,#channel-schedule.visible{transition:none}}
+/* The complete lower programming area is reserved at all times. Its visibility never affects layout. */
+#channel-actions,#channel-actions[hidden]{display:flex!important;box-sizing:border-box;height:16px;min-height:16px;max-height:16px;margin:25px auto 0}
+#channel-schedule,#channel-schedule.visible{display:block;box-sizing:border-box;height:55px;min-height:55px;max-height:55px}
+#channel-schedule .schedule-inner{height:100%;overflow:hidden}
+.player-home,body.programming-open .player-home{display:block;box-sizing:border-box}
+.film-title{box-sizing:border-box;height:36px;min-height:36px;max-height:36px;margin:0 0 10px}
+#player{aspect-ratio:16/9;height:auto;overflow:hidden}
+#player iframe{width:100%;height:100%;aspect-ratio:16/9}
+.links{box-sizing:border-box;height:16px;min-height:16px;max-height:16px}
+#channel-actions[hidden]{visibility:hidden;opacity:0;pointer-events:none}
+@media(max-height:460px) and (orientation:landscape){
+ .film-title{height:24px;min-height:24px;max-height:24px}
+ #channel-actions,#channel-actions[hidden]{margin-top:12px}
+ #channel-schedule,#channel-schedule.visible{height:40px;min-height:40px;max-height:40px}
+}
 </style></head><body>
 <div class="top-bar show" id="top-bar"><button class="top-trigger ready" id="date-trigger" aria-label="Toggle horizontal movement" aria-pressed="false"></button><button class="top-trigger ready" id="location-trigger" aria-label="Toggle diagonal movement" aria-pressed="false">LOS ANGELES</button><button class="top-trigger ready" id="time-trigger" aria-label="Toggle vertical movement" aria-pressed="false"></button></div>
 <div class="center"><div class="player-home"><div class="tv-wordmark"><button class="tv-wordmark-button" type="button" aria-label="11:59: stop rotation"><span class="tv-wordmark-spinner" aria-hidden="true"><span class="tv-wordmark-face">11:59</span><span class="tv-wordmark-face back">11:59</span></span></button></div><h1 class="film-title"><a href="https://en.wikipedia.org/wiki/Frownland_(film)" target="_blank" rel="noopener noreferrer">Frownland (2007) - dir. Ronald Bronstein</a></h1><div id="player"><iframe id="documentary" title="Selected film" src="about:blank" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div><div class="links"><button type="button" id="listen" aria-pressed="false">listen</button><button type="button" id="never-end" aria-pressed="true">eleven seconds</button><button type="button" id="dice" aria-label="Stumble to next film">stumble</button><button type="button" id="original-programming" aria-expanded="false" aria-controls="channel-list">original programming</button></div><div id="channel-actions" hidden><button type="button" data-program="current">CURRENT</button><button type="button" data-program="related">RELATED</button></div><div id="channel-schedule" aria-hidden="true"><div class="schedule-inner"><div id="channel-next-up"></div><div id="channel-live-clock"></div></div></div><p id="listen-status" role="status" hidden></p></div></div>
