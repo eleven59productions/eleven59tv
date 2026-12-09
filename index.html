@@ -289,6 +289,7 @@ body.moods-open #mood-menu{opacity:1;visibility:visible;transform:translate(-50%
 #mood-viewport{width:100%;overflow:hidden;scrollbar-width:none}
 #mood-viewport::-webkit-scrollbar{display:none}
 #mood-track{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));width:200%;align-items:center}
+#mood-track button[data-mood="0"],#mood-track button[data-mood="1"],#mood-track button[data-mood="2"],#mood-track button[data-mood="3"]{order:1}
 #mood-track button{justify-self:center;padding:0;max-width:100%}
 #mood-track button:nth-child(4n+1){justify-self:start}
 #mood-track button:nth-child(4n){justify-self:end}
@@ -1994,7 +1995,7 @@ const moods=[
 const moodMenu=document.getElementById("mood-menu"),moodGuide=document.getElementById("mood-guide"),moodNow=document.getElementById("mood-now"),moodNext=document.getElementById("mood-next");
 const moodButtons=[...moodMenu.querySelectorAll("[data-mood]")];
 const moodViewport=document.getElementById("mood-viewport"),moodTrack=document.getElementById("mood-track");
-let moodScrollFrame=0,moodScrollDirection=0,moodAuto=false,moodLastFrame=0,moodLastTap=0,moodLastDirection=0,moodPage=0;
+let moodScrollFrame=0,moodScrollDirection=0,moodAuto=false,moodLastFrame=0,moodLastTap=0,moodLastDirection=0,moodPage=1;
 function layoutMoodTrack(){
  const w=moodViewport.clientWidth;
  if(!w)return;
@@ -2026,7 +2027,7 @@ function wireMoodArrow(id,direction){
  el.addEventListener("pointerup",release);el.addEventListener("pointercancel",release);el.addEventListener("lostpointercapture",release);
  el.addEventListener("click",e=>{if(e.detail===0)settleMoodPage(direction>0?1:0);});
 }
-wireMoodArrow("mood-minus",-1);wireMoodArrow("mood-plus",1);
+wireMoodArrow("mood-minus",1);wireMoodArrow("mood-plus",-1);
 window.addEventListener("resize",layoutMoodTrack);
 let moodOpen=false,pendingMood=null,moodDeadline=0,moodIndex=null;
 function positionMoodMenu(){
@@ -2037,7 +2038,7 @@ function positionMoodMenu(){
 window.addEventListener("resize",positionMoodMenu);
 function setMoodMenu(open){
  if(open)positionMoodMenu();
- moodOpen=open;neverEndButton.disabled=open;diceButton.disabled=open||rotationBusy;resetNeverEndClock();document.body.classList.toggle("moods-open",open);originalButton.setAttribute("aria-expanded",String(open));moodMenu.classList.toggle("visible",open);moodMenu.inert=!open;moodMenu.setAttribute("aria-hidden",String(!open));if(open)requestAnimationFrame(()=>{positionMoodMenu();layoutMoodTrack();});else{stopMoodScroll();moodPage=0;moodViewport.scrollLeft=0;}
+ moodOpen=open;neverEndButton.disabled=open;diceButton.disabled=open||rotationBusy;resetNeverEndClock();document.body.classList.toggle("moods-open",open);originalButton.setAttribute("aria-expanded",String(open));moodMenu.classList.toggle("visible",open);moodMenu.inert=!open;moodMenu.setAttribute("aria-hidden",String(!open));if(open)requestAnimationFrame(()=>{positionMoodMenu();layoutMoodTrack();});else{stopMoodScroll();moodPage=1;moodViewport.scrollLeft=moodViewport.clientWidth;}
 }
 function closeMoods(){
  setMoodMenu(false);pendingMood=null;moodIndex=null;moodDeadline=0;moodGuide.classList.remove("visible");moodGuide.setAttribute("aria-hidden","true");moodButtons.forEach(b=>b.setAttribute("aria-pressed","false"));
