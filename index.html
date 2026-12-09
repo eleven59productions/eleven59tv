@@ -297,6 +297,14 @@ body.moods-open #mood-menu{opacity:1;visibility:visible;transform:translate(-50%
 #mood-minus{right:100%;margin-right:6px}#mood-plus{left:100%;margin-left:6px}
 #mood-menu .mood-arrow:hover,#mood-menu .mood-arrow:focus-visible{opacity:1;text-decoration:none}
 @media(max-width:700px){#mood-menu{width:min(87vw,600px)}#mood-track button{font-size:clamp(8px,2.65vw,12px)}#mood-minus{margin-right:0}#mood-plus{margin-left:0}}
+/* Compact continuous ticker: repeated identical eight-item lanes hide the wrap. */
+#mood-menu{width:min(100%,460px)}
+#mood-track{grid-template-columns:repeat(24,minmax(0,1fr));width:600%}
+#mood-track button[data-mood]{order:0;justify-self:center}
+#mood-track button:nth-child(4n+1){justify-self:start}
+#mood-track button:nth-child(4n){justify-self:end}
+#mood-menu .mood-arrow{opacity:.35}
+@media(max-width:700px){#mood-menu{width:min(88vw,420px)}#mood-track button{font-size:clamp(8px,2.65vw,12px)}}
 </style></head><body>
 <div class="top-bar show" id="top-bar"><button class="top-trigger ready" id="date-trigger" aria-label="Toggle horizontal movement" aria-pressed="false"></button><button class="top-trigger ready" id="location-trigger" aria-label="Toggle diagonal movement" aria-pressed="false">LOS ANGELES</button><button class="top-trigger ready" id="time-trigger" aria-label="Toggle vertical movement" aria-pressed="false"></button></div>
 <div class="center"><div class="player-home"><div class="tv-wordmark"><button class="tv-wordmark-button" type="button" aria-label="11:59: stop rotation"><span class="tv-wordmark-spinner" aria-hidden="true"><span class="tv-wordmark-face">11:59</span><span class="tv-wordmark-face back">11:59</span></span></button></div><h1 class="film-title"><a href="https://en.wikipedia.org/wiki/Frownland_(film)" target="_blank" rel="noopener noreferrer">Frownland (2007) - dir. Ronald Bronstein</a></h1><div id="player"><iframe id="documentary" title="Selected film" src="about:blank" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div><div class="links"><button type="button" id="listen" aria-pressed="false">listen</button><button type="button" id="never-end" aria-pressed="true">eleven seconds</button><button type="button" id="dice" aria-label="Stumble to next film">stumble</button><button type="button" id="original-programming" aria-expanded="false" aria-controls="mood-menu">never end</button></div><div id="mood-area"><div id="mood-menu" inert aria-hidden="true"><button type="button" class="mood-arrow" id="mood-minus" aria-label="Scroll moods backward">−</button><div id="mood-viewport"><div id="mood-track"><button type="button" data-mood="0">Saturday Morning</button><button type="button" data-mood="1">Home Alone</button><button type="button" data-mood="2">Date Night</button><button type="button" data-mood="3">Snow Day</button><button type="button" data-mood="4">Late Night</button><button type="button" data-mood="5">Sunday Morning</button><button type="button" data-mood="6">Rainy Day</button><button type="button" data-mood="7">Summer Vacation</button></div></div><button type="button" class="mood-arrow" id="mood-plus" aria-label="Scroll moods forward">+</button></div><div id="mood-guide" aria-hidden="true"><span id="mood-now"></span><span id="mood-next"></span></div></div><div id="channel-actions" hidden><button type="button" data-program="current">CURRENT</button><button type="button" data-program="related">RELATED</button></div><div id="channel-schedule" aria-hidden="true"><div class="schedule-inner"><div id="channel-next-up"></div><div id="channel-live-clock"></div></div></div><div id="channel-related-note" aria-hidden="true"></div><p id="listen-status" role="status" hidden></p></div></div>
@@ -1993,26 +2001,39 @@ const moods=[
  {id:"0WvLePYAx2I",title:"America's National Parks",next:"The Endless Summer"}
 ];
 const moodMenu=document.getElementById("mood-menu"),moodGuide=document.getElementById("mood-guide"),moodNow=document.getElementById("mood-now"),moodNext=document.getElementById("mood-next");
-const moodButtons=[...moodMenu.querySelectorAll("[data-mood]")];
 const moodViewport=document.getElementById("mood-viewport"),moodTrack=document.getElementById("mood-track");
-let moodScrollFrame=0,moodScrollDirection=0,moodAuto=false,moodLastFrame=0,moodLastTap=0,moodLastDirection=0,moodPage=1;
+const originals=[...moodTrack.querySelectorAll("[data-mood]")];
+for(let copy=0;copy<2;copy++)for(const button of originals)moodTrack.appendChild(button.cloneNode(true));
+const moodButtons=[...moodTrack.querySelectorAll("[data-mood]")];
+let moodScrollFrame=0,moodScrollDirection=0,moodAuto=false,moodLastFrame=0,moodLastTap=-1000,moodLastDirection=0,moodPosition=0,moodWidth=0,moodTarget=null;
+function wrapMoodPosition(position,width){return width+((position-width)%(2*width)+2*width)%(2*width);}
+function paintMoodPosition(){if(!moodWidth)return;moodPosition=wrapMoodPosition(moodPosition,moodWidth);moodViewport.scrollLeft=moodPosition;}
 function layoutMoodTrack(){
- const w=moodViewport.clientWidth;
- if(!w)return;
- moodTrack.style.width=(2*w)+"px";
- if(!moodScrollDirection)moodViewport.scrollLeft=moodPage*w;
+ const w=moodViewport.clientWidth;if(!w)return;
+ const ratio=moodWidth?moodPosition/moodWidth:2;
+ moodWidth=w;moodTrack.style.width=(6*w)+"px";moodPosition=ratio*w;paintMoodPosition();
 }
-function stopMoodScroll(){cancelAnimationFrame(moodScrollFrame);moodScrollFrame=0;moodScrollDirection=0;moodAuto=false;}
-function settleMoodPage(page){stopMoodScroll();moodPage=Math.max(0,Math.min(1,page));moodViewport.scrollTo({left:moodPage*moodViewport.clientWidth,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});}
+function stopMoodScroll(){cancelAnimationFrame(moodScrollFrame);moodScrollFrame=0;moodScrollDirection=0;moodAuto=false;moodTarget=null;}
 function moodScrollTick(now){
- if(!moodScrollDirection||!moodOpen){stopMoodScroll();return;}
- const w=moodViewport.clientWidth,dt=Math.min(40,now-moodLastFrame);moodLastFrame=now;
- moodViewport.scrollLeft+=moodScrollDirection*dt*.22;
- if((moodScrollDirection>0&&moodViewport.scrollLeft>=w-1)||(moodScrollDirection<0&&moodViewport.scrollLeft<=1)){settleMoodPage(moodScrollDirection>0?1:0);return;}
- moodScrollFrame=requestAnimationFrame(moodScrollTick);
+ if(!moodScrollDirection||!moodOpen||!moodWidth){stopMoodScroll();return;}
+ const dt=Math.min(40,Math.max(0,now-moodLastFrame));moodLastFrame=now;
+ let delta=moodScrollDirection*dt*.18;
+ if(moodTarget!==null){
+  const remaining=moodTarget;
+  if(Math.abs(remaining)<=Math.abs(delta)){moodPosition+=remaining;paintMoodPosition();stopMoodScroll();return;}
+  moodTarget-=delta;
+ }
+ moodPosition+=delta;paintMoodPosition();moodScrollFrame=requestAnimationFrame(moodScrollTick);
 }
-function startMoodScroll(direction,automatic){
- stopMoodScroll();moodScrollDirection=direction;moodAuto=automatic;moodLastFrame=performance.now();moodScrollFrame=requestAnimationFrame(moodScrollTick);
+function startMoodScroll(direction,automatic,target=null){
+ stopMoodScroll();moodScrollDirection=direction;moodAuto=automatic;moodTarget=target;moodLastFrame=performance.now();moodScrollFrame=requestAnimationFrame(moodScrollTick);
+}
+function settleMoodPage(direction){
+ if(!moodWidth)return;
+ const phase=moodPosition/moodWidth;
+ const target=direction>0?Math.floor(phase+0.02)+1:Math.ceil(phase-0.02)-1;
+ const distance=(target-phase)*moodWidth;
+ startMoodScroll(direction,true,distance);
 }
 function wireMoodArrow(id,direction){
  const el=document.getElementById(id);let pressedAt=0,held=false;
@@ -2020,12 +2041,12 @@ function wireMoodArrow(id,direction){
   if(!moodOpen||e.button!==0)return;
   e.preventDefault();el.setPointerCapture(e.pointerId);pressedAt=performance.now();held=true;
   const double=moodLastDirection===direction&&pressedAt-moodLastTap<320;
-  if(double){moodLastTap=0;startMoodScroll(-direction,true);}
+  if(double){moodLastTap=-1000;settleMoodPage(-direction);}
   else{moodLastTap=pressedAt;moodLastDirection=direction;startMoodScroll(direction,false);}
  });
- const release=()=>{if(!held)return;held=false;if(moodAuto)return;const elapsed=performance.now()-pressedAt;stopMoodScroll();if(elapsed<200){moodPage=direction>0?1:0;settleMoodPage(moodPage);}else moodPage=Math.round(moodViewport.scrollLeft/Math.max(1,moodViewport.clientWidth));};
+ const release=()=>{if(!held)return;held=false;if(moodAuto)return;const elapsed=performance.now()-pressedAt;stopMoodScroll();if(elapsed<200)settleMoodPage(direction);};
  el.addEventListener("pointerup",release);el.addEventListener("pointercancel",release);el.addEventListener("lostpointercapture",release);
- el.addEventListener("click",e=>{if(e.detail===0)settleMoodPage(direction>0?1:0);});
+ el.addEventListener("click",e=>{if(e.detail===0)settleMoodPage(direction);});
 }
 wireMoodArrow("mood-minus",1);wireMoodArrow("mood-plus",-1);
 window.addEventListener("resize",layoutMoodTrack);
@@ -2038,7 +2059,7 @@ function positionMoodMenu(){
 window.addEventListener("resize",positionMoodMenu);
 function setMoodMenu(open){
  if(open)positionMoodMenu();
- moodOpen=open;neverEndButton.disabled=open;diceButton.disabled=open||rotationBusy;resetNeverEndClock();document.body.classList.toggle("moods-open",open);originalButton.setAttribute("aria-expanded",String(open));moodMenu.classList.toggle("visible",open);moodMenu.inert=!open;moodMenu.setAttribute("aria-hidden",String(!open));if(open)requestAnimationFrame(()=>{positionMoodMenu();layoutMoodTrack();});else{stopMoodScroll();moodPage=1;moodViewport.scrollLeft=moodViewport.clientWidth;}
+ moodOpen=open;neverEndButton.disabled=open;diceButton.disabled=open||rotationBusy;resetNeverEndClock();document.body.classList.toggle("moods-open",open);originalButton.setAttribute("aria-expanded",String(open));moodMenu.classList.toggle("visible",open);moodMenu.inert=!open;moodMenu.setAttribute("aria-hidden",String(!open));if(open)requestAnimationFrame(()=>{positionMoodMenu();layoutMoodTrack();});else{stopMoodScroll();moodPosition=2*moodWidth;paintMoodPosition();}
 }
 function closeMoods(){
  setMoodMenu(false);pendingMood=null;moodIndex=null;moodDeadline=0;moodGuide.classList.remove("visible");moodGuide.setAttribute("aria-hidden","true");moodButtons.forEach(b=>b.setAttribute("aria-pressed","false"));
