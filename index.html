@@ -2024,7 +2024,7 @@ const moodViewport=document.getElementById("mood-viewport"),moodTrack=document.g
 const originals=[...moodTrack.querySelectorAll("[data-mood]")];
 for(let copy=0;copy<2;copy++)for(const button of originals)moodTrack.appendChild(button.cloneNode(true));
 const moodButtons=[...moodTrack.querySelectorAll("[data-mood]")];
-let moodScrollFrame=0,moodScrollDirection=0,moodAuto=false,moodLastFrame=0,moodLastTap=-1000,moodLastDirection=0,moodPosition=0,moodWidth=0,moodTarget=null,moodEaseElapsed=0,moodEaseDuration=0,moodEaseDistance=0,moodEaseApplied=0,moodHalf=0,moodGroupWidths=[0,0];
+let moodScrollFrame=0,moodScrollDirection=0,moodAuto=false,moodLastFrame=0,moodLastTap=-1000,moodLastDirection=0,moodPosition=0,moodWidth=0,moodTarget=null,moodEaseElapsed=0,moodEaseDuration=0,moodEaseDistance=0,moodEaseApplied=0,moodStartWidth=0,moodEndWidth=0,moodHalf=0,moodGroupWidths=[0,0];
 function wrapMoodPosition(position,period){return period+((position-period)%period+period)%period;}
 function paintMoodPosition(){if(!moodWidth)return;moodPosition=wrapMoodPosition(moodPosition,moodWidth);moodViewport.scrollLeft=moodPosition;}
 let moodBoundaries=[],moodWindowWidths=[];
@@ -2068,6 +2068,7 @@ function moodScrollTick(now){
   moodEaseElapsed+=dt;
   const progress=Math.min(1,moodEaseElapsed/moodEaseDuration);
   const eased=progress*progress*(3-2*progress);
+  moodMenu.style.width=(moodStartWidth+(moodEndWidth-moodStartWidth)*eased)+"px";
   const applied=moodEaseDistance*eased;
   delta=applied-moodEaseApplied;moodEaseApplied=applied;
   if(progress>=1){moodPosition+=delta;paintMoodPosition();stopMoodScroll();updateMoodClip();return;}
@@ -2078,7 +2079,11 @@ function moodScrollTick(now){
  moodPosition+=delta;paintMoodPosition();moodScrollFrame=requestAnimationFrame(moodScrollTick);
 }
 function startMoodScroll(direction,automatic,target=null){
- stopMoodScroll();moodMenu.style.width=Math.max(...moodWindowWidths)+"px";moodViewport.style.clipPath="none";moodScrollDirection=direction;moodAuto=automatic;moodTarget=target;moodEaseElapsed=0;moodEaseApplied=0;moodEaseDistance=target??0;moodEaseDuration=Math.max(650,Math.abs(moodEaseDistance)/.08);moodLastFrame=performance.now();moodScrollFrame=requestAnimationFrame(moodScrollTick);
+ stopMoodScroll();moodStartWidth=moodMenu.getBoundingClientRect().width;
+ const endpoint=target===null?null:wrapMoodPosition(moodPosition+target,moodWidth)-moodWidth;
+ const endIndex=endpoint===null?-1:moodBoundaries.findIndex(x=>Math.abs(x-endpoint)<1);
+ moodEndWidth=endIndex<0?moodStartWidth:moodWindowWidths[endIndex];
+ moodScrollDirection=direction;moodAuto=automatic;moodTarget=target;moodEaseElapsed=0;moodEaseApplied=0;moodEaseDistance=target??0;moodEaseDuration=Math.max(650,Math.abs(moodEaseDistance)/.08);moodLastFrame=performance.now();moodScrollFrame=requestAnimationFrame(moodScrollTick);
 }
 function settleMoodPage(direction){
  if(!moodWidth)return;
@@ -2091,16 +2096,24 @@ function settleMoodPage(direction){
  startMoodScroll(direction,true,distance);
 }
 function wireMoodArrow(id,direction){
- const el=document.getElementById(id);let pressedAt=0,held=false;
+ const el=document.getElementById(id);let pressedAt=0,held=false,holdTimer=0;
  el.addEventListener("pointerdown",e=>{
   if(!moodOpen||e.button!==0)return;
   e.preventDefault();el.setPointerCapture(e.pointerId);pressedAt=performance.now();held=true;
+  clearTimeout(holdTimer);
   const double=moodLastDirection===direction&&pressedAt-moodLastTap<320;
-  if(double){moodLastTap=-1000;settleMoodPage(-direction);}
-  else{moodLastTap=pressedAt;moodLastDirection=direction;startMoodScroll(direction,false);}
+  if(double){moodLastTap=-1000;settleMoodPage(-direction);return;}
+  moodLastTap=pressedAt;moodLastDirection=direction;
+  holdTimer=setTimeout(()=>{if(held&&moodOpen)startMoodScroll(direction,false);},200);
  });
- const release=()=>{if(!held)return;held=false;if(moodAuto)return;const elapsed=performance.now()-pressedAt;stopMoodScroll();if(elapsed<200)settleMoodPage(direction);};
- el.addEventListener("pointerup",release);el.addEventListener("pointercancel",release);el.addEventListener("lostpointercapture",release);
+ const release=()=>{if(!held)return;held=false;clearTimeout(holdTimer);
+  const elapsed=performance.now()-pressedAt;
+  if(elapsed<200){if(moodLastTap!==-1000)settleMoodPage(direction);}
+  else if(!moodAuto)stopMoodScroll();
+ };
+ el.addEventListener("pointerup",release);
+ el.addEventListener("pointercancel",()=>{held=false;clearTimeout(holdTimer);if(!moodAuto)stopMoodScroll();});
+ el.addEventListener("lostpointercapture",()=>{if(held){held=false;clearTimeout(holdTimer);if(!moodAuto)stopMoodScroll();}});
  el.addEventListener("click",e=>{if(e.detail===0)settleMoodPage(direction);});
 }
 wireMoodArrow("mood-minus",1);wireMoodArrow("mood-plus",-1);
@@ -2114,7 +2127,7 @@ function positionMoodMenu(){
 window.addEventListener("resize",positionMoodMenu);
 function setMoodMenu(open){
  if(open)positionMoodMenu();
- moodOpen=open;neverEndButton.disabled=open;diceButton.disabled=open||rotationBusy;resetNeverEndClock();document.body.classList.toggle("moods-open",open);originalButton.setAttribute("aria-expanded",String(open));moodMenu.classList.toggle("visible",open);moodMenu.inert=!open;moodMenu.setAttribute("aria-hidden",String(!open));if(open)requestAnimationFrame(()=>{positionMoodMenu();layoutMoodTrack();});else{stopMoodScroll();moodPosition=moodWidth;paintMoodPosition();updateMoodClip();}
+ moodOpen=open;neverEndButton.disabled=open;diceButton.disabled=open||rotationBusy;resetNeverEndClock();document.body.classList.toggle("moods-open",open);originalButton.setAttribute("aria-expanded",String(open));moodMenu.classList.toggle("visible",open);moodMenu.inert=!open;moodMenu.setAttribute("aria-hidden",String(!open));if(open){positionMoodMenu();layoutMoodTrack();}else{stopMoodScroll();moodPosition=moodWidth;paintMoodPosition();updateMoodClip();}
 }
 function closeMoods(){
  setMoodMenu(false);pendingMood=null;moodIndex=null;moodDeadline=0;moodGuide.classList.remove("visible");moodGuide.setAttribute("aria-hidden","true");moodButtons.forEach(b=>b.setAttribute("aria-pressed","false"));
