@@ -376,7 +376,7 @@ body.moods-open #mood-menu{opacity:1;visibility:visible;transform:translate(-50%
 @media(hover:hover) and (pointer:fine){.links #exclusive-content:hover{color:#9ec5ff!important}}
 /* Exclusive programming is independent of the mood menu, with its guide in the same reserved area. */
 body.exclusive-open #mood-menu{visibility:hidden;opacity:0;pointer-events:none}
-body.exclusive-open .links #dice{opacity:.35;color:#fff!important;cursor:default;pointer-events:none}
+body.exclusive-open .links #dice,body.exclusive-open .links #original-programming{opacity:.35;color:#fff!important;cursor:default;pointer-events:none}
 /* First link row remembers the last clicked control, independently of playback state. */
 .links button.last-selected:not(:disabled),.links #original-programming.last-selected[aria-expanded="true"]{color:#9ec5ff!important}
 .links #exclusive-content.last-selected,.links #listen.last-selected,.links #dice.last-selected{color:#9ec5ff!important}
@@ -2199,7 +2199,7 @@ function setMoodMenu(open){
  moodOpen=open;neverEndButton.disabled=open||exclusiveOpen;diceButton.disabled=open||exclusiveOpen||rotationBusy;resetNeverEndClock();document.body.classList.toggle("moods-open",open);originalButton.setAttribute("aria-expanded",String(open));moodMenu.classList.toggle("visible",open);moodMenu.inert=!open;moodMenu.setAttribute("aria-hidden",String(!open));if(open){positionMoodMenu();layoutMoodTrack();}else{releaseMoodArrow();moodPosition=moodWidth;paintMoodPosition();updateMoodClip();}
 }
 function closeMoods(){
- exclusiveOpen=false;document.body.classList.remove("exclusive-open");
+ exclusiveOpen=false;document.body.classList.remove("exclusive-open");originalButton.disabled=false;
  exclusiveButton.setAttribute("aria-pressed","false");
  setMoodMenu(false);pendingMood=null;moodIndex=null;moodDeadline=0;moodGuide.classList.remove("visible");moodGuide.setAttribute("aria-hidden","true");moodButtons.forEach(b=>b.setAttribute("aria-pressed","false"));
 }
@@ -2278,7 +2278,7 @@ originalButton.addEventListener("click",()=>{
 });
 exclusiveButton.addEventListener("click",()=>{
  if(exclusiveOpen){returnToRegularFeed();return;}
- closeMoods();exclusiveOpen=true;document.body.classList.add("exclusive-open");
+ closeMoods();exclusiveOpen=true;document.body.classList.add("exclusive-open");originalButton.disabled=true;
  diceButton.disabled=true;neverEndButton.disabled=true;exclusiveButton.setAttribute("aria-pressed","true");
  pendingRegularReturn=false;playMood(4);
 });
