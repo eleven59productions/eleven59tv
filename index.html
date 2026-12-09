@@ -1,6 +1,12 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>11:59 TV</title>
 <meta name="theme-color" content="#8f1616">
+<link rel="preconnect" href="https://www.youtube.com">
+<link rel="preconnect" href="https://www.youtube-nocookie.com">
+<link rel="preconnect" href="https://i.ytimg.com" crossorigin>
+<link rel="preconnect" href="https://player.vimeo.com">
+<link rel="dns-prefetch" href="//www.google.com">
+<link rel="dns-prefetch" href="//i.vimeocdn.com">
 <meta property="og:type" content="website">
 <meta property="og:title" content="11:59 TV">
 <meta property="og:url" content="https://eleven59.tv/">
@@ -374,6 +380,9 @@ body.exclusive-open .links #dice{opacity:.35;color:#fff!important;cursor:default
 /* First link row remembers the last clicked control, independently of playback state. */
 .links button.last-selected:not(:disabled),.links #original-programming.last-selected[aria-expanded="true"]{color:#9ec5ff!important}
 .links #exclusive-content.last-selected,.links #listen.last-selected,.links #dice.last-selected{color:#9ec5ff!important}
+/* Immediate navigation feedback, with a brief reveal instead of a long fade. */
+#mood-menu,#mood-guide{transition:opacity .12s ease,transform .12s ease,visibility .12s}
+.links button{transition:color .08s ease,opacity .08s ease}
 </style></head><body>
 <div class="top-bar show" id="top-bar"><button class="top-trigger ready" id="date-trigger" aria-label="Toggle horizontal movement" aria-pressed="false"></button><button class="top-trigger ready" id="location-trigger" aria-label="Toggle diagonal movement" aria-pressed="false">LOS ANGELES</button><button class="top-trigger ready" id="time-trigger" aria-label="Toggle vertical movement" aria-pressed="false"></button></div>
 <div class="center"><div class="player-home"><div class="tv-wordmark"><button class="tv-wordmark-button" type="button" aria-label="11:59: stop rotation"><span class="tv-wordmark-spinner" aria-hidden="true"><span class="tv-wordmark-face">11:59</span><span class="tv-wordmark-face back">11:59</span></span></button></div><h1 class="film-title"><a href="https://en.wikipedia.org/wiki/Frownland_(film)" target="_blank" rel="noopener noreferrer">Frownland (2007) - dir. Ronald Bronstein</a></h1><div id="player"><iframe id="documentary" title="Selected film" src="about:blank" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div><div class="links"><button type="button" id="listen" aria-pressed="false">listen</button><button type="button" id="dice" aria-label="Stumble to next film">stumble</button><button type="button" id="original-programming" aria-expanded="false" aria-controls="mood-menu">never end</button><button type="button" id="exclusive-content" aria-pressed="false">exclusive content</button></div><div id="mood-area"><div id="mood-menu" inert aria-hidden="true"><button type="button" class="mood-arrow" id="mood-minus" aria-label="Scroll moods backward">−</button><div id="mood-viewport"><div id="mood-track"><button type="button" data-mood="0">Saturday Morning</button><button type="button" data-mood="1">Home Alone</button><button type="button" data-mood="2">Date Night</button><button type="button" data-mood="3">Snow Day</button></div></div><button type="button" class="mood-arrow" id="mood-plus" aria-label="Scroll moods forward">+</button></div><div id="mood-guide" aria-hidden="true"><div class="mood-program-line"><span id="mood-now"></span><span id="mood-next"></span></div><div id="mood-audience"><span id="mood-audience-text"></span><span class="mood-audience-label">Simulated audience · Demo</span></div></div></div><div id="channel-actions" hidden><button type="button" data-program="current">CURRENT</button><button type="button" data-program="related">RELATED</button></div><div id="channel-schedule" aria-hidden="true"><div class="schedule-inner"><div id="channel-next-up"></div><div id="channel-live-clock"></div></div></div><div id="channel-related-note" aria-hidden="true"></div><p id="listen-status" role="status" hidden></p></div></div>
@@ -2002,7 +2011,7 @@ function scheduleRotationUnlock(){
  clearTimeout(rotationUnlockTimer);
  const generation=playerGeneration;
  // Ignore repeated taps during loading and allow recovery if the provider never reports playback.
- const delay=rotationReady||rotationError?Math.max(0,1500-(performance.now()-rotationStartedAt)):Math.max(0,6000-(performance.now()-rotationStartedAt));
+ const delay=rotationReady||rotationError?0:Math.max(0,1800-(performance.now()-rotationStartedAt));
  rotationUnlockTimer=setTimeout(()=>{
   if(generation!==playerGeneration)return;
   rotationBusy=false;diceButton.disabled=moodOpen||exclusiveOpen;diceButton.removeAttribute("aria-busy");
