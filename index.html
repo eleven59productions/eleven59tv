@@ -344,6 +344,13 @@ body.moods-open #mood-menu{opacity:1;visibility:visible;transform:translate(-50%
 #mood-audience{flex:0 0 100%;display:flex;flex-direction:column;align-items:center;gap:3px;margin-top:2px;font:400 11px/15px Arial,Helvetica,sans-serif;color:#fff;text-align:center;font-variant-numeric:tabular-nums}
 #mood-audience .mood-audience-label{font-size:9px;line-height:12px;color:rgba(255,255,255,.8)}
 @media(max-width:700px){#mood-audience{font-size:10px;line-height:14px}}
+/* Keep the full programming and demo audience lines inside the screen. */
+#mood-guide{top:calc(36px + var(--mood-offset,0px));row-gap:5px;z-index:12}
+#mood-audience{flex:0 0 100%;width:100%;margin-top:3px;font-size:12px;line-height:16px;gap:2px}
+#mood-audience .mood-audience-label{font-size:10px;line-height:13px}
+.player-home{width:min(75vw,950px,max(120px,calc((100dvh - 340px)*16/9)))}
+@media(max-width:700px){#mood-audience{font-size:11px;line-height:15px}#mood-guide{row-gap:4px}}
+@media(max-height:460px) and (orientation:landscape){.player-home{width:min(65vw,950px,max(80px,calc((100dvh - 250px)*16/9)))}#mood-guide{top:calc(30px + var(--mood-offset,0px));row-gap:3px}#mood-audience{font-size:10px;line-height:12px}#mood-audience .mood-audience-label{font-size:9px;line-height:10px}}
 </style></head><body>
 <div class="top-bar show" id="top-bar"><button class="top-trigger ready" id="date-trigger" aria-label="Toggle horizontal movement" aria-pressed="false"></button><button class="top-trigger ready" id="location-trigger" aria-label="Toggle diagonal movement" aria-pressed="false">LOS ANGELES</button><button class="top-trigger ready" id="time-trigger" aria-label="Toggle vertical movement" aria-pressed="false"></button></div>
 <div class="center"><div class="player-home"><div class="tv-wordmark"><button class="tv-wordmark-button" type="button" aria-label="11:59: stop rotation"><span class="tv-wordmark-spinner" aria-hidden="true"><span class="tv-wordmark-face">11:59</span><span class="tv-wordmark-face back">11:59</span></span></button></div><h1 class="film-title"><a href="https://en.wikipedia.org/wiki/Frownland_(film)" target="_blank" rel="noopener noreferrer">Frownland (2007) - dir. Ronald Bronstein</a></h1><div id="player"><iframe id="documentary" title="Selected film" src="about:blank" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div><div class="links"><button type="button" id="listen" aria-pressed="false">listen</button><button type="button" id="never-end" aria-pressed="true">eleven seconds</button><button type="button" id="dice" aria-label="Stumble to next film">stumble</button><button type="button" id="original-programming" aria-expanded="false" aria-controls="mood-menu">never end</button></div><div id="mood-area"><div id="mood-menu" inert aria-hidden="true"><button type="button" class="mood-arrow" id="mood-minus" aria-label="Scroll moods backward">−</button><div id="mood-viewport"><div id="mood-track"><button type="button" data-mood="4">Exclusive Content</button><button type="button" data-mood="0">Saturday Morning</button><button type="button" data-mood="1">Home Alone</button><button type="button" data-mood="2">Date Night</button><button type="button" data-mood="3">Snow Day</button></div></div><button type="button" class="mood-arrow" id="mood-plus" aria-label="Scroll moods forward">+</button></div><div id="mood-guide" aria-hidden="true"><span id="mood-now"></span><span id="mood-next"></span><div id="mood-audience"><span id="mood-audience-text"></span><span class="mood-audience-label">Simulated audience · Demo</span></div></div></div><div id="channel-actions" hidden><button type="button" data-program="current">CURRENT</button><button type="button" data-program="related">RELATED</button></div><div id="channel-schedule" aria-hidden="true"><div class="schedule-inner"><div id="channel-next-up"></div><div id="channel-live-clock"></div></div></div><div id="channel-related-note" aria-hidden="true"></div><p id="listen-status" role="status" hidden></p></div></div>
@@ -2133,7 +2140,7 @@ window.addEventListener("resize",()=>{releaseMoodArrow();layoutMoodTrack();});
 let moodOpen=false,pendingMood=null,moodDeadline=0,moodIndex=null;
 function positionMoodMenu(){
  const area=document.getElementById("mood-area");
- const available=window.innerHeight-area.getBoundingClientRect().top-100;
+ const available=window.innerHeight-area.getBoundingClientRect().top-145;
  area.style.setProperty("--mood-offset",(Math.max(0,Math.min(192,available))*0.3)+"px");
 }
 window.addEventListener("resize",positionMoodMenu);
@@ -2158,10 +2165,11 @@ function updateMoodAudience(now=Date.now(),random=Math.random){
  if(!moodAudienceCount)moodAudienceCount=200+Math.floor(random()*301);
  else{
   const delta=1+Math.floor(random()*5);
-  moodAudienceCount=Math.max(200,Math.min(500,moodAudienceCount+(random()<.5?-delta:delta)));
+  const direction=moodAudienceCount===200?1:moodAudienceCount===500?-1:random()<.5?-1:1;
+  moodAudienceCount=Math.max(200,Math.min(500,moodAudienceCount+direction*delta));
  }
  moodAudienceText.textContent="There are "+moodAudienceCount+" other people watching with you.";
- moodAudienceNext=now+4000+Math.floor(random()*5000);
+ moodAudienceNext=now+2000;
 }
 function updateMoodGuide(){
  if(!moodOpen||moodIndex===null)return;
@@ -2177,6 +2185,7 @@ function playMood(index){
  moodButtons.forEach(b=>b.setAttribute("aria-pressed",String(Number(b.dataset.mood)===index)));
  moodNow.textContent="Now Playing: "+moods[index].title;
  updateMoodGuide();moodGuide.classList.add("visible");moodGuide.setAttribute("aria-hidden","false");
+ positionMoodMenu();
  lockRotation();
  try{const m=moods[index];activeProgram={id:m.id,title:m.title,start:0,link:"https://www.youtube.com/watch?v="+m.id,kind:"mood",mood:index};neverEnd=false;neverEndButton.setAttribute("aria-pressed","false");renderActiveFilm(activeProgram);}finally{scheduleRotationUnlock();}
 }
