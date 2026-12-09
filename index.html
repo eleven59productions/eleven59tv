@@ -368,9 +368,12 @@ body.moods-open #mood-menu{opacity:1;visibility:visible;transform:translate(-50%
 .links #exclusive-content{color:#fff!important;white-space:nowrap;font:inherit;text-decoration:underline;text-underline-offset:3px;touch-action:manipulation}
 .links #exclusive-content[aria-pressed="true"],.links #exclusive-content:focus-visible{color:#9ec5ff!important}
 @media(hover:hover) and (pointer:fine){.links #exclusive-content:hover{color:#9ec5ff!important}}
+/* Exclusive programming is independent of the mood menu, with its guide in the same reserved area. */
+body.exclusive-open #mood-menu{visibility:hidden;opacity:0;pointer-events:none}
+body.exclusive-open .links #dice{opacity:.35;color:#fff!important;cursor:default;pointer-events:none}
 </style></head><body>
 <div class="top-bar show" id="top-bar"><button class="top-trigger ready" id="date-trigger" aria-label="Toggle horizontal movement" aria-pressed="false"></button><button class="top-trigger ready" id="location-trigger" aria-label="Toggle diagonal movement" aria-pressed="false">LOS ANGELES</button><button class="top-trigger ready" id="time-trigger" aria-label="Toggle vertical movement" aria-pressed="false"></button></div>
-<div class="center"><div class="player-home"><div class="tv-wordmark"><button class="tv-wordmark-button" type="button" aria-label="11:59: stop rotation"><span class="tv-wordmark-spinner" aria-hidden="true"><span class="tv-wordmark-face">11:59</span><span class="tv-wordmark-face back">11:59</span></span></button></div><h1 class="film-title"><a href="https://en.wikipedia.org/wiki/Frownland_(film)" target="_blank" rel="noopener noreferrer">Frownland (2007) - dir. Ronald Bronstein</a></h1><div id="player"><iframe id="documentary" title="Selected film" src="about:blank" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div><div class="links"><button type="button" id="listen" aria-pressed="false">listen</button><button type="button" id="dice" aria-label="Stumble to next film">stumble</button><button type="button" id="original-programming" aria-expanded="false" aria-controls="mood-menu">never end</button><button type="button" id="exclusive-content" aria-pressed="false">exclusive content</button></div><div id="mood-area"><div id="mood-menu" inert aria-hidden="true"><button type="button" class="mood-arrow" id="mood-minus" aria-label="Scroll moods backward">−</button><div id="mood-viewport"><div id="mood-track"><button type="button" data-mood="4">Exclusive Content</button><button type="button" data-mood="0">Saturday Morning</button><button type="button" data-mood="1">Home Alone</button><button type="button" data-mood="2">Date Night</button><button type="button" data-mood="3">Snow Day</button></div></div><button type="button" class="mood-arrow" id="mood-plus" aria-label="Scroll moods forward">+</button></div><div id="mood-guide" aria-hidden="true"><div class="mood-program-line"><span id="mood-now"></span><span id="mood-next"></span></div><div id="mood-audience"><span id="mood-audience-text"></span><span class="mood-audience-label">Simulated audience · Demo</span></div></div></div><div id="channel-actions" hidden><button type="button" data-program="current">CURRENT</button><button type="button" data-program="related">RELATED</button></div><div id="channel-schedule" aria-hidden="true"><div class="schedule-inner"><div id="channel-next-up"></div><div id="channel-live-clock"></div></div></div><div id="channel-related-note" aria-hidden="true"></div><p id="listen-status" role="status" hidden></p></div></div>
+<div class="center"><div class="player-home"><div class="tv-wordmark"><button class="tv-wordmark-button" type="button" aria-label="11:59: stop rotation"><span class="tv-wordmark-spinner" aria-hidden="true"><span class="tv-wordmark-face">11:59</span><span class="tv-wordmark-face back">11:59</span></span></button></div><h1 class="film-title"><a href="https://en.wikipedia.org/wiki/Frownland_(film)" target="_blank" rel="noopener noreferrer">Frownland (2007) - dir. Ronald Bronstein</a></h1><div id="player"><iframe id="documentary" title="Selected film" src="about:blank" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div><div class="links"><button type="button" id="listen" aria-pressed="false">listen</button><button type="button" id="dice" aria-label="Stumble to next film">stumble</button><button type="button" id="original-programming" aria-expanded="false" aria-controls="mood-menu">never end</button><button type="button" id="exclusive-content" aria-pressed="false">exclusive content</button></div><div id="mood-area"><div id="mood-menu" inert aria-hidden="true"><button type="button" class="mood-arrow" id="mood-minus" aria-label="Scroll moods backward">−</button><div id="mood-viewport"><div id="mood-track"><button type="button" data-mood="0">Saturday Morning</button><button type="button" data-mood="1">Home Alone</button><button type="button" data-mood="2">Date Night</button><button type="button" data-mood="3">Snow Day</button></div></div><button type="button" class="mood-arrow" id="mood-plus" aria-label="Scroll moods forward">+</button></div><div id="mood-guide" aria-hidden="true"><div class="mood-program-line"><span id="mood-now"></span><span id="mood-next"></span></div><div id="mood-audience"><span id="mood-audience-text"></span><span class="mood-audience-label">Simulated audience · Demo</span></div></div></div><div id="channel-actions" hidden><button type="button" data-program="current">CURRENT</button><button type="button" data-program="related">RELATED</button></div><div id="channel-schedule" aria-hidden="true"><div class="schedule-inner"><div id="channel-next-up"></div><div id="channel-live-clock"></div></div></div><div id="channel-related-note" aria-hidden="true"></div><p id="listen-status" role="status" hidden></p></div></div>
 <nav id="channel-list" aria-label="Original programming channels" hidden><div class="channel-entry"><button type="button" data-channel="0" aria-pressed="false"><strong>Channel 001</strong><span>: Samir Rayani</span></button></div><div class="channel-entry"><button type="button" data-channel="1" aria-pressed="false"><strong>Channel 002</strong><span>: Kelly Patrice Brett</span></button></div><div class="channel-entry"><button type="button" data-channel="2" aria-pressed="false"><strong>Channel 003</strong><span>: Kyle Alex Brett</span></button></div><div class="channel-entry"><button type="button" data-channel="3" aria-pressed="false"><strong>Channel 004</strong><span>: Morehouse Filmmaker</span></button></div><div class="channel-entry"><button type="button" data-channel="4" aria-pressed="false"><strong>Channel 005</strong><span>: Chris Nolan</span></button></div></nav>
 <audio id="ambient" preload="none" muted></audio>
 <script>
@@ -1999,7 +2002,7 @@ function scheduleRotationUnlock(){
  const delay=rotationReady||rotationError?Math.max(0,1500-(performance.now()-rotationStartedAt)):Math.max(0,6000-(performance.now()-rotationStartedAt));
  rotationUnlockTimer=setTimeout(()=>{
   if(generation!==playerGeneration)return;
-  rotationBusy=false;diceButton.disabled=moodOpen;diceButton.removeAttribute("aria-busy");
+  rotationBusy=false;diceButton.disabled=moodOpen||exclusiveOpen;diceButton.removeAttribute("aria-busy");
   if(pendingRegularReturn){pendingRegularReturn=false;nextFilm();return;}
   if(pendingMood!==null){const request=pendingMood;pendingMood=null;playMood(request);return;}
   if(pendingChannel){const request=pendingChannel;pendingChannel=null;playChannel(request.index,request.kind); }
@@ -2020,7 +2023,7 @@ const neverEndButton=document.createElement("button"); // Internal legacy eleven
 let neverEnd=true,neverEndElapsed=0,neverEndLastTick=null,vimeoPlaying=false;
 function resetNeverEndClock(){neverEndElapsed=0;neverEndLastTick=null;}
 function tickNeverEnd(now,playing){
- if(!neverEnd||moodOpen||activeProgram||!playing||rotationBusy||videoExplicitlyPaused){neverEndLastTick=null;return;}
+ if(!neverEnd||moodOpen||exclusiveOpen||activeProgram||!playing||rotationBusy||videoExplicitlyPaused){neverEndLastTick=null;return;}
  if(neverEndLastTick!==null)neverEndElapsed+=Math.max(0,now-neverEndLastTick);
  neverEndLastTick=now;
  if(neverEndElapsed>=11000){resetNeverEndClock();nextFilm();}
@@ -2048,7 +2051,7 @@ async function nextFilm(){
  finally{scheduleRotationUnlock();}
 }
 diceButton.addEventListener("click",()=>{
- if(rotationBusy||moodOpen)return;
+ if(rotationBusy||moodOpen||exclusiveOpen)return;
  if(activeProgram||!channelList.hidden||moodOpen){returnToRegularFeed();return;}
  nextFilm();
 });
@@ -2155,7 +2158,7 @@ window.addEventListener("pointercancel",e=>{if(moodHeldPointer===e.pointerId)rel
 window.addEventListener("blur",releaseMoodArrow);
 document.addEventListener("visibilitychange",()=>{if(document.hidden)releaseMoodArrow();});
 window.addEventListener("resize",()=>{releaseMoodArrow();layoutMoodTrack();});
-let moodOpen=false,pendingMood=null,moodDeadline=0,moodIndex=null;
+let moodOpen=false,exclusiveOpen=false,pendingMood=null,moodDeadline=0,moodIndex=null;
 function positionMoodMenu(){
  const area=document.getElementById("mood-area");
  // The guide now follows the dial in normal flow; no independent vertical offsets.
@@ -2164,9 +2167,10 @@ function positionMoodMenu(){
 window.addEventListener("resize",positionMoodMenu);
 function setMoodMenu(open){
  if(open)positionMoodMenu();
- moodOpen=open;neverEndButton.disabled=open;diceButton.disabled=open||rotationBusy;resetNeverEndClock();document.body.classList.toggle("moods-open",open);originalButton.setAttribute("aria-expanded",String(open));moodMenu.classList.toggle("visible",open);moodMenu.inert=!open;moodMenu.setAttribute("aria-hidden",String(!open));if(open){positionMoodMenu();layoutMoodTrack();}else{releaseMoodArrow();moodPosition=moodWidth;paintMoodPosition();updateMoodClip();}
+ moodOpen=open;neverEndButton.disabled=open||exclusiveOpen;diceButton.disabled=open||exclusiveOpen||rotationBusy;resetNeverEndClock();document.body.classList.toggle("moods-open",open);originalButton.setAttribute("aria-expanded",String(open));moodMenu.classList.toggle("visible",open);moodMenu.inert=!open;moodMenu.setAttribute("aria-hidden",String(!open));if(open){positionMoodMenu();layoutMoodTrack();}else{releaseMoodArrow();moodPosition=moodWidth;paintMoodPosition();updateMoodClip();}
 }
 function closeMoods(){
+ exclusiveOpen=false;document.body.classList.remove("exclusive-open");
  exclusiveButton.setAttribute("aria-pressed","false");
  setMoodMenu(false);pendingMood=null;moodIndex=null;moodDeadline=0;moodGuide.classList.remove("visible");moodGuide.setAttribute("aria-hidden","true");moodButtons.forEach(b=>b.setAttribute("aria-pressed","false"));
 }
@@ -2196,7 +2200,7 @@ function resetMoodAudience(index,now=Date.now(),random=Math.random){
  state.count=count;state.next=now+2000;
 }
 function updateMoodAudience(now=Date.now(),random=Math.random){
- if(!moodOpen||moodIndex===null)return;
+ if((!moodOpen&&!exclusiveOpen)||moodIndex===null)return;
  const profile=moodAudienceProfiles[moodIndex],state=moodAudienceStates[moodIndex];
  if(!profile||!state)return;
  if(!state.count){
@@ -2211,14 +2215,14 @@ function updateMoodAudience(now=Date.now(),random=Math.random){
  moodAudienceText.textContent="There are "+state.count.toLocaleString("en-US")+" other people watching with you.";
 }
 function updateMoodGuide(){
- if(!moodOpen||moodIndex===null)return;
+ if((!moodOpen&&!exclusiveOpen)||moodIndex===null)return;
  updateMoodAudience();
  const remaining=Math.max(0,Math.ceil((moodDeadline-Date.now())/1000));
  const time=String(Math.floor(remaining/60)).padStart(2,"0")+":"+String(remaining%60).padStart(2,"0");
  moodNext.textContent=remaining?"Next Up in "+time+": "+moods[moodIndex].next:"Next Up: "+moods[moodIndex].next+" (preview)";
 }
 function playMood(index){
- if(!moodOpen||!moods[index])return;
+ if(!moods[index]||(index===4?!exclusiveOpen:!moodOpen))return;
  if(rotationBusy||currentFilm<0){pendingMood=index;return;}
  pendingMood=null;moodIndex=index;moodDeadline=Date.now()+1800000;
  resetMoodAudience(index);
@@ -2230,8 +2234,17 @@ function playMood(index){
  lockRotation();
  try{const m=moods[index];activeProgram={id:m.id,title:m.title,start:0,link:"https://www.youtube.com/watch?v="+m.id,kind:"mood",mood:index};neverEnd=false;neverEndButton.setAttribute("aria-pressed","false");renderActiveFilm(activeProgram);}finally{scheduleRotationUnlock();}
 }
-originalButton.addEventListener("click",()=>{if(moodOpen){if(activeProgram?.mood!==undefined)returnToRegularFeed();else closeMoods();}else setMoodMenu(true);});
-exclusiveButton.addEventListener("click",()=>{if(!moodOpen)setMoodMenu(true);playMood(4);});
+originalButton.addEventListener("click",()=>{
+ if(moodOpen){if(activeProgram?.mood!==undefined)returnToRegularFeed();else closeMoods();return;}
+ if(exclusiveOpen){closeMoods();}
+ setMoodMenu(true);
+});
+exclusiveButton.addEventListener("click",()=>{
+ if(exclusiveOpen){returnToRegularFeed();return;}
+ closeMoods();exclusiveOpen=true;document.body.classList.add("exclusive-open");
+ diceButton.disabled=true;neverEndButton.disabled=true;exclusiveButton.setAttribute("aria-pressed","true");
+ pendingRegularReturn=false;playMood(4);
+});
 moodButtons.forEach(b=>b.addEventListener("click",()=>playMood(Number(b.dataset.mood))));
 setInterval(updateMoodGuide,250);
 const channelButtons=[...channelList.querySelectorAll("[data-channel]")],programButtons=[...channelActions.querySelectorAll("[data-program]")];
