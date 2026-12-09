@@ -2180,13 +2180,21 @@ const moodAudienceProfiles=[
  {base:398,min:290,max:480,step:5} // Exclusive Content
 ];
 const moodAudienceStates=moodAudienceProfiles.map(()=>({count:0,next:0}));
+function resetMoodAudience(index,now=Date.now(),random=Math.random){
+ const profile=moodAudienceProfiles[index],state=moodAudienceStates[index];
+ if(!profile||!state)return;
+ const previous=state.count;
+ const span=profile.max-profile.min+1;
+ let count=profile.min+Math.min(span-1,Math.floor(random()*span));
+ if(count===previous)count=profile.min+(count-profile.min+1)%span;
+ state.count=count;state.next=now+2000;
+}
 function updateMoodAudience(now=Date.now(),random=Math.random){
  if(!moodOpen||moodIndex===null)return;
  const profile=moodAudienceProfiles[moodIndex],state=moodAudienceStates[moodIndex];
  if(!profile||!state)return;
  if(!state.count){
-  state.count=profile.base+Math.floor(random()*41)-20;
-  state.next=now+2000;
+  resetMoodAudience(moodIndex,now,random);
  }else if(now>=state.next){
   const delta=1+Math.floor(random()*profile.step);
   const toward=state.count<profile.base?1:-1;
@@ -2207,6 +2215,7 @@ function playMood(index){
  if(!moodOpen||!moods[index])return;
  if(rotationBusy||currentFilm<0){pendingMood=index;return;}
  pendingMood=null;moodIndex=index;moodDeadline=Date.now()+1800000;
+ resetMoodAudience(index);
  moodButtons.forEach(b=>b.setAttribute("aria-pressed",String(Number(b.dataset.mood)===index)));
  moodNow.textContent="Now Playing: "+moods[index].title;
  updateMoodGuide();moodGuide.classList.add("visible");moodGuide.setAttribute("aria-hidden","false");
