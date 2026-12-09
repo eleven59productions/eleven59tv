@@ -305,6 +305,13 @@ body.moods-open #mood-menu{opacity:1;visibility:visible;transform:translate(-50%
 #mood-track button:nth-child(4n+1),#mood-track button:nth-child(4n){justify-self:center}
 #mood-menu .mood-arrow{opacity:.35}
 @media(max-width:700px){#mood-menu{width:min(88vw,420px)}#mood-track button{font-size:clamp(8px,2.65vw,12px)}}
+/* Uniform clear space between every label, including the longest names. */
+#mood-menu{width:min(88vw,560px)}
+#mood-track{column-gap:0}
+#mood-track button[data-mood]{box-sizing:border-box;width:100%;min-width:0;max-width:none;padding:0 7px;font-size:clamp(9px,2.2vw,13px);letter-spacing:0;white-space:nowrap;overflow:hidden;text-align:center}
+@media(max-width:700px){#mood-menu{width:min(88vw,560px)}#mood-track button[data-mood]{font-size:clamp(7px,2.25vw,12px);padding:0 3px}}
+#mood-track button[data-mood]{font-size:var(--mood-fit-size,13px)}
+@media(max-width:700px){#mood-track button[data-mood]{font-size:var(--mood-fit-size,clamp(7px,2.25vw,12px))}}
 </style></head><body>
 <div class="top-bar show" id="top-bar"><button class="top-trigger ready" id="date-trigger" aria-label="Toggle horizontal movement" aria-pressed="false"></button><button class="top-trigger ready" id="location-trigger" aria-label="Toggle diagonal movement" aria-pressed="false">LOS ANGELES</button><button class="top-trigger ready" id="time-trigger" aria-label="Toggle vertical movement" aria-pressed="false"></button></div>
 <div class="center"><div class="player-home"><div class="tv-wordmark"><button class="tv-wordmark-button" type="button" aria-label="11:59: stop rotation"><span class="tv-wordmark-spinner" aria-hidden="true"><span class="tv-wordmark-face">11:59</span><span class="tv-wordmark-face back">11:59</span></span></button></div><h1 class="film-title"><a href="https://en.wikipedia.org/wiki/Frownland_(film)" target="_blank" rel="noopener noreferrer">Frownland (2007) - dir. Ronald Bronstein</a></h1><div id="player"><iframe id="documentary" title="Selected film" src="about:blank" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div><div class="links"><button type="button" id="listen" aria-pressed="false">listen</button><button type="button" id="never-end" aria-pressed="true">eleven seconds</button><button type="button" id="dice" aria-label="Stumble to next film">stumble</button><button type="button" id="original-programming" aria-expanded="false" aria-controls="mood-menu">never end</button></div><div id="mood-area"><div id="mood-menu" inert aria-hidden="true"><button type="button" class="mood-arrow" id="mood-minus" aria-label="Scroll moods backward">−</button><div id="mood-viewport"><div id="mood-track"><button type="button" data-mood="0">Saturday Morning</button><button type="button" data-mood="1">Home Alone</button><button type="button" data-mood="2">Date Night</button><button type="button" data-mood="3">Snow Day</button><button type="button" data-mood="4">Late Night</button><button type="button" data-mood="5">Sunday Morning</button><button type="button" data-mood="6">Rainy Day</button><button type="button" data-mood="7">Summer Vacation</button></div></div><button type="button" class="mood-arrow" id="mood-plus" aria-label="Scroll moods forward">+</button></div><div id="mood-guide" aria-hidden="true"><span id="mood-now"></span><span id="mood-next"></span></div></div><div id="channel-actions" hidden><button type="button" data-program="current">CURRENT</button><button type="button" data-program="related">RELATED</button></div><div id="channel-schedule" aria-hidden="true"><div class="schedule-inner"><div id="channel-next-up"></div><div id="channel-live-clock"></div></div></div><div id="channel-related-note" aria-hidden="true"></div><p id="listen-status" role="status" hidden></p></div></div>
@@ -2011,13 +2018,26 @@ function paintMoodPosition(){if(!moodWidth)return;moodPosition=wrapMoodPosition(
 function layoutMoodTrack(){
  const w=moodViewport.clientWidth;if(!w)return;
  const ratio=moodWidth?moodPosition/moodWidth:2;
- moodWidth=w;moodTrack.style.width=(6*w)+"px";moodPosition=ratio*w;paintMoodPosition();
+ moodWidth=w;moodTrack.style.width=(6*w)+"px";
+ // Fit all names within identical cells, leaving an equal minimum clearance.
+ const cell=w/4;
+ const sample=moodButtons[0];
+ const canvas=document.createElement("canvas"),ctx=canvas.getContext("2d");
+ if(ctx&&sample){
+  moodTrack.style.removeProperty("--mood-fit-size");
+  const style=getComputedStyle(sample),base=parseFloat(style.fontSize),padding=parseFloat(style.paddingLeft)+parseFloat(style.paddingRight);
+  ctx.font=style.fontWeight+" "+base+"px "+style.fontFamily;
+  const widest=Math.max(...originals.map(b=>ctx.measureText(b.textContent).width));
+  const fit=Math.min(base,base*Math.max(1,cell-padding-3)/Math.max(1,widest));
+  moodTrack.style.setProperty("--mood-fit-size",fit+"px");
+ }
+ moodPosition=ratio*w;paintMoodPosition();
 }
 function stopMoodScroll(){cancelAnimationFrame(moodScrollFrame);moodScrollFrame=0;moodScrollDirection=0;moodAuto=false;moodTarget=null;}
 function moodScrollTick(now){
  if(!moodScrollDirection||!moodOpen||!moodWidth){stopMoodScroll();return;}
  const dt=Math.min(40,Math.max(0,now-moodLastFrame));moodLastFrame=now;
- let delta=moodScrollDirection*dt*.18;
+ let delta=moodScrollDirection*dt*(moodAuto?.126:.18);
  if(moodTarget!==null){
   const remaining=moodTarget;
   if(Math.abs(remaining)<=Math.abs(delta)){moodPosition+=remaining;paintMoodPosition();stopMoodScroll();return;}
