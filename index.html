@@ -2162,7 +2162,7 @@ function setMoodMenu(open){
  moodOpen=open;neverEndButton.disabled=open;diceButton.disabled=open||rotationBusy;resetNeverEndClock();document.body.classList.toggle("moods-open",open);originalButton.setAttribute("aria-expanded",String(open));moodMenu.classList.toggle("visible",open);moodMenu.inert=!open;moodMenu.setAttribute("aria-hidden",String(!open));if(open){positionMoodMenu();layoutMoodTrack();}else{releaseMoodArrow();moodPosition=moodWidth;paintMoodPosition();updateMoodClip();}
 }
 function closeMoods(){
- setMoodMenu(false);pendingMood=null;moodIndex=null;moodDeadline=0;moodAudienceCount=0;moodAudienceNext=0;moodGuide.classList.remove("visible");moodGuide.setAttribute("aria-hidden","true");moodButtons.forEach(b=>b.setAttribute("aria-pressed","false"));
+ setMoodMenu(false);pendingMood=null;moodIndex=null;moodDeadline=0;moodGuide.classList.remove("visible");moodGuide.setAttribute("aria-hidden","true");moodButtons.forEach(b=>b.setAttribute("aria-pressed","false"));
 }
 function moodStartPosition(film,duration){
  if(!Number.isFinite(duration)||duration<=0)return 0;
@@ -2171,18 +2171,30 @@ function moodStartPosition(film,duration){
 }
 // Fictional audience for the demo; this is not connected to live analytics.
 const moodAudienceText=document.getElementById("mood-audience-text");
-let moodAudienceCount=0,moodAudienceNext=0;
+// Independent fictional demo audiences, not actual viewer analytics.
+const moodAudienceProfiles=[
+ {base:821,min:740,max:930,step:7}, // Saturday Morning
+ {base:246,min:170,max:330,step:4}, // Home Alone
+ {base:563,min:470,max:690,step:6}, // Date Night
+ {base:117,min:75,max:180,step:3}, // Snow Day
+ {base:398,min:290,max:480,step:5} // Exclusive Content
+];
+const moodAudienceStates=moodAudienceProfiles.map(()=>({count:0,next:0}));
 function updateMoodAudience(now=Date.now(),random=Math.random){
  if(!moodOpen||moodIndex===null)return;
- if(now<moodAudienceNext&&moodAudienceCount)return;
- if(!moodAudienceCount)moodAudienceCount=200+Math.floor(random()*301);
- else{
-  const delta=1+Math.floor(random()*5);
-  const direction=moodAudienceCount===200?1:moodAudienceCount===500?-1:random()<.5?-1:1;
-  moodAudienceCount=Math.max(200,Math.min(500,moodAudienceCount+direction*delta));
+ const profile=moodAudienceProfiles[moodIndex],state=moodAudienceStates[moodIndex];
+ if(!profile||!state)return;
+ if(!state.count){
+  state.count=profile.base+Math.floor(random()*41)-20;
+  state.next=now+2000;
+ }else if(now>=state.next){
+  const delta=1+Math.floor(random()*profile.step);
+  const toward=state.count<profile.base?1:-1;
+  const direction=state.count<=profile.min?1:state.count>=profile.max?-1:random()<.60?toward:-toward;
+  state.count=Math.max(profile.min,Math.min(profile.max,state.count+direction*delta));
+  state.next=now+2000;
  }
- moodAudienceText.textContent="There are "+moodAudienceCount+" other people watching with you.";
- moodAudienceNext=now+2000;
+ moodAudienceText.textContent="There are "+state.count.toLocaleString("en-US")+" other people watching with you.";
 }
 function updateMoodGuide(){
  if(!moodOpen||moodIndex===null)return;
@@ -2194,7 +2206,7 @@ function updateMoodGuide(){
 function playMood(index){
  if(!moodOpen||!moods[index])return;
  if(rotationBusy||currentFilm<0){pendingMood=index;return;}
- pendingMood=null;moodIndex=index;moodDeadline=Date.now()+1800000;moodAudienceCount=0;moodAudienceNext=0;
+ pendingMood=null;moodIndex=index;moodDeadline=Date.now()+1800000;
  moodButtons.forEach(b=>b.setAttribute("aria-pressed",String(Number(b.dataset.mood)===index)));
  moodNow.textContent="Now Playing: "+moods[index].title;
  updateMoodGuide();moodGuide.classList.add("visible");moodGuide.setAttribute("aria-hidden","false");
