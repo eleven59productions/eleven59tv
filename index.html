@@ -1981,7 +1981,7 @@ let moodOpen=false,pendingMood=null,moodDeadline=0,moodIndex=null;
 function positionMoodMenu(){
  const area=document.getElementById("mood-area");
  const available=window.innerHeight-area.getBoundingClientRect().top-100;
- area.style.setProperty("--mood-offset",Math.max(0,Math.min(192,available))+"px");
+ area.style.setProperty("--mood-offset",(Math.max(0,Math.min(192,available))*0.5)+"px");
 }
 window.addEventListener("resize",positionMoodMenu);
 function setMoodMenu(open){
