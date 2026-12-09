@@ -2250,7 +2250,7 @@ function updateMoodGuide(){
  updateMoodAudience();
  const remaining=Math.max(0,Math.ceil((moodDeadline-Date.now())/1000));
  const time=String(Math.floor(remaining/60)).padStart(2,"0")+":"+String(remaining%60).padStart(2,"0");
- const nextLinks=["https://popeye.com/history/","https://www.rottentomatoes.com/m/the_invitation","https://www.rottentomatoes.com/m/plus_one_2019","https://www.newyorker.com/culture/culture-desk/deck-the-halls-with-vince-guaraldi","https://time.com/5932847/black-art-chad-sanders/"];
+ const nextLinks=["https://popeye.com/history/","https://www.rottentomatoes.com/m/the_invitation","https://www.rottentomatoes.com/m/plus_one_2019","https://www.newyorker.com/culture/culture-desk/deck-the-halls-with-vince-guaraldi","https://time.com/collections/renaissance-is-black/5932847/black-art-chad-sanders/"];
  document.getElementById("mood-next-prefix").textContent=remaining?"Next Up in "+time+": ":"Next Up: ";
  const nextTitle=document.getElementById("mood-next-title");
  if(nextTitle.textContent!==moods[moodIndex].next){nextTitle.textContent=moods[moodIndex].next;nextTitle.href=nextLinks[moodIndex];}
