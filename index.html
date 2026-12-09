@@ -300,9 +300,9 @@ body.moods-open #mood-menu{opacity:1;visibility:visible;transform:translate(-50%
 /* Compact continuous ticker: repeated identical eight-item lanes hide the wrap. */
 #mood-menu{width:min(100%,460px)}
 #mood-track{grid-template-columns:repeat(24,minmax(0,1fr));width:600%}
-#mood-track button[data-mood]{order:0;justify-self:center}
-#mood-track button:nth-child(4n+1){justify-self:start}
-#mood-track button:nth-child(4n){justify-self:end}
+#mood-track button[data-mood]{order:0;justify-self:center;text-align:center}
+/* Every label uses the same center-to-center spacing, including across the loop seam. */
+#mood-track button:nth-child(4n+1),#mood-track button:nth-child(4n){justify-self:center}
 #mood-menu .mood-arrow{opacity:.35}
 @media(max-width:700px){#mood-menu{width:min(88vw,420px)}#mood-track button{font-size:clamp(8px,2.65vw,12px)}}
 </style></head><body>
