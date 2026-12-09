@@ -279,6 +279,11 @@ body.programming-open .links #never-end{color:#fff !important;font-weight:400;}
 @media(max-height:460px) and (orientation:landscape){#mood-menu{top:24px}#mood-guide{top:59px}}
 /* Never End locks the two regular-feed controls while retaining their positions. */
 body.moods-open .links #never-end,body.moods-open .links #dice{opacity:.35;color:#fff!important;cursor:default;pointer-events:none;font-weight:400}
+/* Keep the revealed mood row inside the viewport, even when the video fills most of it. */
+#mood-menu{top:var(--mood-offset,24px)}
+#mood-guide{top:calc(54px + var(--mood-offset,24px))}
+body.moods-open #mood-menu{opacity:1;visibility:visible;transform:translate(-50%,0)}
+@media(max-width:700px){#mood-menu{width:min(96vw,600px);gap:4px}#mood-menu button{font-size:clamp(10px,3.3vw,13px)}}
 </style></head><body>
 <div class="top-bar show" id="top-bar"><button class="top-trigger ready" id="date-trigger" aria-label="Toggle horizontal movement" aria-pressed="false"></button><button class="top-trigger ready" id="location-trigger" aria-label="Toggle diagonal movement" aria-pressed="false">LOS ANGELES</button><button class="top-trigger ready" id="time-trigger" aria-label="Toggle vertical movement" aria-pressed="false"></button></div>
 <div class="center"><div class="player-home"><div class="tv-wordmark"><button class="tv-wordmark-button" type="button" aria-label="11:59: stop rotation"><span class="tv-wordmark-spinner" aria-hidden="true"><span class="tv-wordmark-face">11:59</span><span class="tv-wordmark-face back">11:59</span></span></button></div><h1 class="film-title"><a href="https://en.wikipedia.org/wiki/Frownland_(film)" target="_blank" rel="noopener noreferrer">Frownland (2007) - dir. Ronald Bronstein</a></h1><div id="player"><iframe id="documentary" title="Selected film" src="about:blank" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div><div class="links"><button type="button" id="listen" aria-pressed="false">listen</button><button type="button" id="never-end" aria-pressed="true">eleven seconds</button><button type="button" id="dice" aria-label="Stumble to next film">stumble</button><button type="button" id="original-programming" aria-expanded="false" aria-controls="mood-menu">never end</button></div><div id="mood-area"><div id="mood-menu" inert aria-hidden="true"><button data-mood="0">Saturday Morning</button><button data-mood="1">Home Alone</button><button data-mood="2">Date Night</button><button data-mood="3">Snow Day</button></div><div id="mood-guide" aria-hidden="true"><span id="mood-now"></span><span id="mood-next"></span></div></div><div id="channel-actions" hidden><button type="button" data-program="current">CURRENT</button><button type="button" data-program="related">RELATED</button></div><div id="channel-schedule" aria-hidden="true"><div class="schedule-inner"><div id="channel-next-up"></div><div id="channel-live-clock"></div></div></div><div id="channel-related-note" aria-hidden="true"></div><p id="listen-status" role="status" hidden></p></div></div>
@@ -1973,8 +1978,15 @@ const moods=[
 const moodMenu=document.getElementById("mood-menu"),moodGuide=document.getElementById("mood-guide"),moodNow=document.getElementById("mood-now"),moodNext=document.getElementById("mood-next");
 const moodButtons=[...moodMenu.querySelectorAll("button")];
 let moodOpen=false,pendingMood=null,moodDeadline=0,moodIndex=null;
+function positionMoodMenu(){
+ const area=document.getElementById("mood-area");
+ const available=window.innerHeight-area.getBoundingClientRect().top-100;
+ area.style.setProperty("--mood-offset",Math.max(0,Math.min(192,available))+"px");
+}
+window.addEventListener("resize",positionMoodMenu);
 function setMoodMenu(open){
- moodOpen=open;neverEndButton.disabled=open;diceButton.disabled=open||rotationBusy;resetNeverEndClock();document.body.classList.toggle("moods-open",open);originalButton.setAttribute("aria-expanded",String(open));moodMenu.classList.toggle("visible",open);moodMenu.inert=!open;moodMenu.setAttribute("aria-hidden",String(!open));
+ if(open)positionMoodMenu();
+ moodOpen=open;neverEndButton.disabled=open;diceButton.disabled=open||rotationBusy;resetNeverEndClock();document.body.classList.toggle("moods-open",open);originalButton.setAttribute("aria-expanded",String(open));moodMenu.classList.toggle("visible",open);moodMenu.inert=!open;moodMenu.setAttribute("aria-hidden",String(!open));if(open)requestAnimationFrame(positionMoodMenu);
 }
 function closeMoods(){
  setMoodMenu(false);pendingMood=null;moodIndex=null;moodDeadline=0;moodGuide.classList.remove("visible");moodGuide.setAttribute("aria-hidden","true");moodButtons.forEach(b=>b.setAttribute("aria-pressed","false"));
