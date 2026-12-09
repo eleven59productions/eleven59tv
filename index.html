@@ -2024,7 +2024,7 @@ const moodViewport=document.getElementById("mood-viewport"),moodTrack=document.g
 const originals=[...moodTrack.querySelectorAll("[data-mood]")];
 for(let copy=0;copy<2;copy++)for(const button of originals)moodTrack.appendChild(button.cloneNode(true));
 const moodButtons=[...moodTrack.querySelectorAll("[data-mood]")];
-let moodScrollFrame=0,moodScrollDirection=0,moodAuto=false,moodLastFrame=0,moodLastTap=-1000,moodLastDirection=0,moodPosition=0,moodWidth=0,moodTarget=null,moodHalf=0,moodGroupWidths=[0,0];
+let moodScrollFrame=0,moodScrollDirection=0,moodAuto=false,moodLastFrame=0,moodLastTap=-1000,moodLastDirection=0,moodPosition=0,moodWidth=0,moodTarget=null,moodEaseElapsed=0,moodEaseDuration=0,moodEaseDistance=0,moodEaseApplied=0,moodHalf=0,moodGroupWidths=[0,0];
 function wrapMoodPosition(position,period){return period+((position-period)%period+period)%period;}
 function paintMoodPosition(){if(!moodWidth)return;moodPosition=wrapMoodPosition(moodPosition,moodWidth);moodViewport.scrollLeft=moodPosition;}
 let moodBoundaries=[],moodWindowWidths=[];
@@ -2063,16 +2063,22 @@ function stopMoodScroll(){cancelAnimationFrame(moodScrollFrame);moodScrollFrame=
 function moodScrollTick(now){
  if(!moodScrollDirection||!moodOpen||!moodWidth){stopMoodScroll();return;}
  const dt=Math.min(40,Math.max(0,now-moodLastFrame));moodLastFrame=now;
- let delta=moodScrollDirection*dt*(moodAuto?.126:.18);
+ let delta=moodScrollDirection*dt*.105;
  if(moodTarget!==null){
-  const remaining=moodTarget;
-  if(Math.abs(remaining)<=Math.abs(delta)){moodPosition+=remaining;paintMoodPosition();stopMoodScroll();updateMoodClip();return;}
-  moodTarget-=delta;
+  moodEaseElapsed+=dt;
+  const progress=Math.min(1,moodEaseElapsed/moodEaseDuration);
+  const eased=progress*progress*(3-2*progress);
+  const applied=moodEaseDistance*eased;
+  delta=applied-moodEaseApplied;moodEaseApplied=applied;
+  if(progress>=1){moodPosition+=delta;paintMoodPosition();stopMoodScroll();updateMoodClip();return;}
+ }else{
+  moodEaseElapsed+=dt;
+  delta*=Math.min(1,moodEaseElapsed/450);
  }
  moodPosition+=delta;paintMoodPosition();moodScrollFrame=requestAnimationFrame(moodScrollTick);
 }
 function startMoodScroll(direction,automatic,target=null){
- stopMoodScroll();moodMenu.style.width=Math.max(...moodWindowWidths)+"px";moodViewport.style.clipPath="none";moodScrollDirection=direction;moodAuto=automatic;moodTarget=target;moodLastFrame=performance.now();moodScrollFrame=requestAnimationFrame(moodScrollTick);
+ stopMoodScroll();moodMenu.style.width=Math.max(...moodWindowWidths)+"px";moodViewport.style.clipPath="none";moodScrollDirection=direction;moodAuto=automatic;moodTarget=target;moodEaseElapsed=0;moodEaseApplied=0;moodEaseDistance=target??0;moodEaseDuration=Math.max(650,Math.abs(moodEaseDistance)/.08);moodLastFrame=performance.now();moodScrollFrame=requestAnimationFrame(moodScrollTick);
 }
 function settleMoodPage(direction){
  if(!moodWidth)return;
