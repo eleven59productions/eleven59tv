@@ -412,6 +412,8 @@ body.stumble-selected:not(.moods-open):not(.exclusive-open) .links #dice:not(.la
 #player{background:#8f1616}
 #player iframe.outgoing-frame{position:absolute;inset:0;width:100%;height:100%;z-index:4;pointer-events:none}
 #player #documentary{position:relative;z-index:1}
+/* One muted standby iframe behind the current picture; never visible or interactive. */
+#player iframe.preload-frame{position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none;z-index:0}
 </style></head><body>
 <div class="top-bar show" id="top-bar"><button class="top-trigger ready" id="date-trigger" aria-label="Toggle horizontal movement" aria-pressed="false"></button><button class="top-trigger ready" id="location-trigger" aria-label="Toggle diagonal movement" aria-pressed="false">LOS ANGELES</button><button class="top-trigger ready" id="time-trigger" aria-label="Toggle vertical movement" aria-pressed="false"></button></div>
 <div class="center"><div class="player-home"><div class="tv-wordmark"><button class="tv-wordmark-button" type="button" aria-label="11:59: stop rotation"><span class="tv-wordmark-spinner" aria-hidden="true"><span class="tv-wordmark-face">11:59</span><span class="tv-wordmark-face back">11:59</span></span></button></div><h1 class="film-title"><a href="https://en.wikipedia.org/wiki/Frownland_(film)" target="_blank" rel="noopener noreferrer">Frownland (2007) - dir. Ronald Bronstein</a></h1><div id="player"><iframe id="documentary" title="Selected film" src="about:blank" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div><div class="links"><button type="button" id="listen" aria-pressed="false">listen</button><button type="button" id="dice" aria-label="Stumble to next film">stumble</button><button type="button" id="original-programming" aria-expanded="false" aria-controls="mood-menu">never end</button><button type="button" id="exclusive-content" aria-pressed="false">exclusive content</button></div><div id="mood-area"><div id="mood-menu" inert aria-hidden="true"><button type="button" class="mood-arrow" id="mood-minus" aria-label="Scroll moods backward">−</button><div id="mood-viewport"><div id="mood-track"><button type="button" data-mood="0">Saturday Morning</button><button type="button" data-mood="1">Up Late</button><button type="button" data-mood="2">Date Night</button><button type="button" data-mood="3">Snow Day</button></div></div><button type="button" class="mood-arrow" id="mood-plus" aria-label="Scroll moods forward">+</button></div><div id="mood-guide" aria-hidden="true"><div class="mood-program-line"><span id="mood-now"></span><span id="mood-next"><span id="mood-next-prefix"></span><a id="mood-next-title" target="_blank" rel="noopener noreferrer"></a><span id="mood-next-unlinked"></span><span id="mood-next-suffix"></span></span></div><div id="mood-audience"><span id="mood-audience-text"></span><span class="mood-audience-label">Simulated audience · Demo</span></div></div></div><div id="channel-actions" hidden><button type="button" data-program="current">CURRENT</button><button type="button" data-program="related">RELATED</button></div><div id="channel-schedule" aria-hidden="true"><div class="schedule-inner"><div id="channel-next-up"></div><div id="channel-live-clock"></div></div></div><div id="channel-related-note" aria-hidden="true"></div><p id="listen-status" role="status" hidden></p></div></div>
@@ -1985,7 +1987,7 @@ function revealIncomingFrame(){
   clearOutgoingFrame();
  }));
 }
-function newFrame(src,title){
+function newFrame(src,title,preparedFrame=null){
  const old=documentary;
  // Retain the last playable picture above the loading iframe. Never leave two audible players.
  if(outgoingFrame){
@@ -1999,8 +2001,11 @@ function newFrame(src,title){
   if(outgoingVimeo)try{Promise.resolve(outgoingVimeo.setMuted(true)).catch(()=>{});Promise.resolve(outgoingVimeo.pause()).catch(()=>{});}catch(e){}
  }else old.remove();
  documentaryPlayer=null;vimeoPlayer=null;
- const frame=document.createElement("iframe");frame.id="documentary";frame.title=title;frame.allow="autoplay; encrypted-media; picture-in-picture; fullscreen";frame.allowFullscreen=true;frame.src=src;
- document.getElementById("player").appendChild(frame);documentary=frame;
+ const frame=preparedFrame||document.createElement("iframe");
+ frame.id="documentary";frame.title=title;frame.allow="autoplay; encrypted-media; picture-in-picture; fullscreen";frame.allowFullscreen=true;
+ if(!preparedFrame){frame.src=src;document.getElementById("player").appendChild(frame);}
+ else{frame.classList.remove("preload-frame");frame.removeAttribute("aria-hidden");frame.removeAttribute("tabindex");}
+ documentary=frame;
  clearTimeout(transitionTimer);const serial=++transitionSerial;
  if(outgoingFrame)transitionTimer=setTimeout(()=>{if(serial===transitionSerial)clearOutgoingFrame();},12000);
  return frame;
@@ -2035,7 +2040,7 @@ function activeFilm(){return activeProgram||films[currentFilm];}
 let currentFilm=-1,lastLoopAt=0,rotationBusy=false,rotationError=false,rotationUnlockTimer=null,rotationReady=false,rotationStartedAt=0;
 const rotationIds=films.map(f=>f.id),rotationKey="eleven59.tv.rotation.v1";
 let rotationMemory={seen:[],last:null};
-function confirmRotationPlayback(id){if(activeFilm()?.id===id){rotationError=false;rotationReady=true;revealIncomingFrame();scheduleRotationUnlock();}}
+function confirmRotationPlayback(id){if(activeFilm()?.id===id){rotationError=false;rotationReady=true;revealIncomingFrame();scheduleRotationUnlock();schedulePreload();}}
 let rotationStorageFailed=false;
 function readRotationState(){
  if(!rotationStorageFailed)try{const raw=localStorage.getItem(rotationKey);if(raw){const saved=JSON.parse(raw);if(saved&&Array.isArray(saved.seen))return saved;}}catch(e){rotationStorageFailed=true;}
@@ -2053,9 +2058,64 @@ function drawUnseenFilm(state,ids,random=Math.random){
  return {id,state:{seen:[...seen],last:id}};
 }
 function reserveUnseenFilm(){
- const chosen=drawUnseenFilm(readRotationState(),rotationIds);
+ const state=readRotationState();
+ // Commit a warmed candidate only if the shared rotation state is unchanged.
+ const chosen=warmSlot&&warmSlot.fingerprint===rotationFingerprint(state)?warmSlot.chosen:drawUnseenFilm(state,rotationIds);
  writeRotationState(chosen.state);
  return films.findIndex(f=>f.id===chosen.id);
+}
+let warmSlot=null,warmTimer=null,warmSerial=0;
+function rotationFingerprint(state){return JSON.stringify([state?.seen||[],state?.last||null,state?.pending?.id||null]);}
+function discardWarm(){
+ const slot=warmSlot;warmSlot=null;
+ if(!slot)return;
+ slot.cancelled=true;
+ try{slot.player?.destroy();}catch(e){}
+ slot.frame?.remove();
+}
+function schedulePreload(){
+ if(warmTimer||warmSlot||activeProgram||moodOpen||exclusiveOpen||document.hidden)return;
+ warmTimer=setTimeout(()=>{warmTimer=null;startPreload();},100);
+}
+function startPreload(){
+ if(warmSlot||activeProgram||moodOpen||exclusiveOpen||document.hidden||!window.YT?.Player||navigator.connection?.saveData)return;
+ const state=readRotationState(),chosen=drawUnseenFilm(state,rotationIds),film=films.find(f=>f.id===chosen.id);
+ if(!film||film.provider==="vimeo")return;
+ const frame=document.createElement("iframe");
+ frame.id="warm-documentary-"+(++warmSerial);frame.className="preload-frame";frame.title="Next video";frame.setAttribute("aria-hidden","true");frame.tabIndex=-1;
+ frame.allow="autoplay; encrypted-media; picture-in-picture; fullscreen";frame.allowFullscreen=true;
+ frame.src="https://www.youtube.com/embed/"+film.id+"?autoplay=1&mute=1&start="+film.start+"&cc_load_policy=0&playsinline=1&enablejsapi=1&origin="+encodeURIComponent(location.origin);
+ document.getElementById("player").appendChild(frame);
+ const slot={film,chosen,fingerprint:rotationFingerprint(state),frame,player:null,ready:false,buffered:false,promoted:false,cancelled:false,generation:0};
+ warmSlot=slot;
+ const isCurrent=p=>slot.promoted&&slot.generation===playerGeneration&&documentaryPlayer===p;
+ const configure=p=>{try{p.setVolume(75);disableCaptions(p);if(listenRequested&&!videoExplicitlyPaused)p.unMute();else p.mute();if(videoExplicitlyPaused)p.pauseVideo();else p.playVideo();}catch(e){}};
+ try{slot.player=new YT.Player(frame,{events:{
+  onReady(e){if(slot.cancelled)return;slot.ready=true;if(isCurrent(e.target))configure(e.target);else if(warmSlot===slot){try{e.target.mute();e.target.playVideo();}catch(error){}}},
+  onStateChange(e){
+   const p=e.target;if(slot.cancelled)return;
+   if(isCurrent(p)){
+    if(e.data!==1)neverEndLastTick=null;
+    if(e.data===1){try{if(p.getVideoData().video_id===film.id)confirmRotationPlayback(film.id);}catch(error){}}
+    if(e.data===0&&!videoExplicitlyPaused)advanceAfterEnd(slot.generation);
+   }else if(warmSlot===slot&&e.data===1&&!slot.buffered){
+    slot.buffered=true;
+    try{p.mute();p.pauseVideo();p.seekTo(film.start,true);p.pauseVideo();}catch(error){}
+   }
+  },
+  onError(e){if(isCurrent(e.target)){rotationError=true;scheduleRotationUnlock();}else if(warmSlot===slot)discardWarm();},
+  onApiChange(e){if(isCurrent(e.target))disableCaptions(e.target);},
+  onAutoplayBlocked(e){if(isCurrent(e.target)&&!videoExplicitlyPaused){try{e.target.mute();e.target.playVideo();}catch(error){}}}
+ }});}catch(e){discardWarm();}
+}
+function promoteWarm(film){
+ const slot=warmSlot;
+ if(!slot||slot.film.id!==film.id||!slot.player||!slot.ready){discardWarm();return false;}
+ warmSlot=null;slot.promoted=true;slot.generation=++playerGeneration;programSeekPending=false;autoplayRetryUsed=false;
+ newFrame("",film.title,slot.frame);
+ documentaryPlayer=slot.player;
+ try{slot.player.setVolume(75);disableCaptions(slot.player);if(listenRequested)slot.player.unMute();else slot.player.mute();slot.player.playVideo();}catch(e){rotationError=true;}
+ return true;
 }
 function selectNextFilm(){
  if(navigator.locks?.request)return navigator.locks.request(rotationKey,reserveUnseenFilm);
@@ -2093,6 +2153,8 @@ function renderActiveFilm(film){
  ++playerGeneration;videoExplicitlyPaused=false;resetNeverEndClock();vimeoPlaying=false;
  rotationError=false;lastLoopAt=0;filmTitle.textContent=film.title;filmTitle.href=film.link;documentary.title=film.title;
  // newFrame retains the previous player until the incoming video is playing.
+ if(!film.kind&&promoteWarm(film))return;
+ discardWarm();
  if(film.provider==="vimeo")mountVimeo(film);else mountYouTube(film);
 }
 const diceButton=document.getElementById("dice");
@@ -2454,7 +2516,7 @@ function initYouTube(){
  else advanceAfterEnd(generation);
  }}}});
 };
-window.onYouTubeIframeAPIReady=initYouTube;
+window.onYouTubeIframeAPIReady=()=>{initYouTube();if(rotationReady)schedulePreload();};
 const youtubeApi=document.createElement("script");
 youtubeApi.src="https://www.youtube.com/iframe_api";
 
