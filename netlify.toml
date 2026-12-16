@@ -1,0 +1,9 @@
+[build]
+command = "mkdir -p dist && cp index.html classic.html films.json app.js style.css tv-*.png ambient.mp3 dist/"
+publish = "dist"
+[functions]
+node_bundler = "esbuild"
+[[headers]]
+for = "/*"
+[headers.values]
+Referrer-Policy = "strict-origin-when-cross-origin"
