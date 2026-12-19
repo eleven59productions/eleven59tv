@@ -424,9 +424,15 @@ body.stumble-selected:not(.moods-open):not(.exclusive-open) .links #dice:not(.la
 .links #docs{flex:0 0 auto;width:auto;min-width:0;padding:0;margin:0;text-align:center;font:inherit;line-height:16px;color:#fff!important}
 .links #docs.last-selected,.links #docs:hover{color:#9ec5ff!important}
 .links #docs:disabled{opacity:.35;cursor:default;color:#fff!important}
+.links #next{flex:0 0 auto;width:auto;min-width:0;padding:0;margin:0;text-align:center;font:inherit;line-height:16px;color:#fff!important}
+.links #next.last-selected,.links #next:hover{color:#9ec5ff!important}
+.links #next:disabled{opacity:.35!important;cursor:default;color:#fff!important}
+body.stumble-selected .links #docs,body.docs-selected .links #dice{opacity:.35!important;color:#fff!important;cursor:pointer}
+body.docs-selected .links #docs:not(:disabled),body.stumble-selected .links #dice:not(:disabled){opacity:1!important;color:#9ec5ff!important}
+@media(max-width:480px){.links{gap:clamp(9px,3vw,18px);max-width:100%}}
 </style></head><body>
 <div class="top-bar show" id="top-bar"><button class="top-trigger ready" id="date-trigger" aria-label="Toggle horizontal movement" aria-pressed="false"></button><button class="top-trigger ready" id="location-trigger" aria-label="Toggle diagonal movement" aria-pressed="false">LOS ANGELES</button><button class="top-trigger ready" id="time-trigger" aria-label="Toggle vertical movement" aria-pressed="false"></button></div>
-<div class="center"><div class="player-home"><div class="tv-wordmark"><button class="tv-wordmark-button" type="button" aria-label="11:59: stop rotation"><span class="tv-wordmark-spinner" aria-hidden="true"><span class="tv-wordmark-face">11:59</span><span class="tv-wordmark-face back">11:59</span></span></button></div><h1 class="film-title"><a href="https://en.wikipedia.org/wiki/Frownland_(film)" target="_blank" rel="noopener noreferrer">Frownland (2007) - dir. Ronald Bronstein</a></h1><div id="player"><iframe id="documentary" title="Selected film" src="about:blank" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div><div class="links"><button type="button" id="listen" aria-pressed="false">listen</button><button type="button" id="dice" aria-label="Stumble to next film">stumble</button><button type="button" id="back" aria-label="Resume previous video" disabled>back</button><button type="button" id="docs" aria-label="Watch documentary" aria-pressed="false">docs</button><button type="button" id="original-programming" aria-expanded="false" aria-controls="mood-menu">never end</button><button type="button" id="exclusive-content" aria-pressed="false">exclusive content</button></div><div id="mood-area"><div id="mood-menu" inert aria-hidden="true"><button type="button" class="mood-arrow" id="mood-minus" aria-label="Scroll moods backward">−</button><div id="mood-viewport"><div id="mood-track"><button type="button" data-mood="0">Saturday Morning</button><button type="button" data-mood="1">Up Late</button><button type="button" data-mood="2">Date Night</button><button type="button" data-mood="3">Snow Day</button></div></div><button type="button" class="mood-arrow" id="mood-plus" aria-label="Scroll moods forward">+</button></div><div id="mood-guide" aria-hidden="true"><div class="mood-program-line"><span id="mood-now"></span><span id="mood-next"><span id="mood-next-prefix"></span><a id="mood-next-title" target="_blank" rel="noopener noreferrer"></a><span id="mood-next-unlinked"></span><span id="mood-next-suffix"></span></span></div><div id="mood-audience"><span id="mood-audience-text"></span><span class="mood-audience-label">Simulated audience · Demo</span></div></div></div><div id="channel-actions" hidden><button type="button" data-program="current">CURRENT</button><button type="button" data-program="related">RELATED</button></div><div id="channel-schedule" aria-hidden="true"><div class="schedule-inner"><div id="channel-next-up"></div><div id="channel-live-clock"></div></div></div><div id="channel-related-note" aria-hidden="true"></div><p id="listen-status" role="status" hidden></p></div></div>
+<div class="center"><div class="player-home"><div class="tv-wordmark"><button class="tv-wordmark-button" type="button" aria-label="11:59: stop rotation"><span class="tv-wordmark-spinner" aria-hidden="true"><span class="tv-wordmark-face">11:59</span><span class="tv-wordmark-face back">11:59</span></span></button></div><h1 class="film-title"><a href="https://en.wikipedia.org/wiki/Frownland_(film)" target="_blank" rel="noopener noreferrer">Frownland (2007) - dir. Ronald Bronstein</a></h1><div id="player"><iframe id="documentary" title="Selected film" src="about:blank" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div><div class="links"><button type="button" id="listen" aria-pressed="false">listen</button><button type="button" id="dice" aria-label="Stumble to next film">stumble</button><button type="button" id="back" aria-label="Resume previous video" disabled>back</button><button type="button" id="docs" aria-label="Watch documentary" aria-pressed="false">docs</button><button type="button" id="next" aria-label="Next video">next</button><button type="button" id="original-programming" aria-expanded="false" aria-controls="mood-menu">never end</button><button type="button" id="exclusive-content" aria-pressed="false">exclusive content</button></div><div id="mood-area"><div id="mood-menu" inert aria-hidden="true"><button type="button" class="mood-arrow" id="mood-minus" aria-label="Scroll moods backward">−</button><div id="mood-viewport"><div id="mood-track"><button type="button" data-mood="0">Saturday Morning</button><button type="button" data-mood="1">Up Late</button><button type="button" data-mood="2">Date Night</button><button type="button" data-mood="3">Snow Day</button></div></div><button type="button" class="mood-arrow" id="mood-plus" aria-label="Scroll moods forward">+</button></div><div id="mood-guide" aria-hidden="true"><div class="mood-program-line"><span id="mood-now"></span><span id="mood-next"><span id="mood-next-prefix"></span><a id="mood-next-title" target="_blank" rel="noopener noreferrer"></a><span id="mood-next-unlinked"></span><span id="mood-next-suffix"></span></span></div><div id="mood-audience"><span id="mood-audience-text"></span><span class="mood-audience-label">Simulated audience · Demo</span></div></div></div><div id="channel-actions" hidden><button type="button" data-program="current">CURRENT</button><button type="button" data-program="related">RELATED</button></div><div id="channel-schedule" aria-hidden="true"><div class="schedule-inner"><div id="channel-next-up"></div><div id="channel-live-clock"></div></div></div><div id="channel-related-note" aria-hidden="true"></div><p id="listen-status" role="status" hidden></p></div></div>
 <nav id="channel-list" aria-label="Original programming channels" hidden><div class="channel-entry"><button type="button" data-channel="0" aria-pressed="false"><strong>Channel 001</strong><span>: Samir Rayani</span></button></div><div class="channel-entry"><button type="button" data-channel="1" aria-pressed="false"><strong>Channel 002</strong><span>: Kelly Patrice Brett</span></button></div><div class="channel-entry"><button type="button" data-channel="2" aria-pressed="false"><strong>Channel 003</strong><span>: Kyle Alex Brett</span></button></div><div class="channel-entry"><button type="button" data-channel="3" aria-pressed="false"><strong>Channel 004</strong><span>: Morehouse Filmmaker</span></button></div><div class="channel-entry"><button type="button" data-channel="4" aria-pressed="false"><strong>Channel 005</strong><span>: Chris Nolan</span></button></div></nav>
 <audio id="ambient" preload="none" muted></audio>
 <script>
@@ -1981,25 +1987,42 @@ let documentary=document.getElementById("documentary");
 let vimeoPlayer=null, playerGeneration=0;
 const vimeoScript=document.createElement("script");vimeoScript.src="https://player.vimeo.com/api/player.js";document.head.appendChild(vimeoScript);
 let outgoingFrame=null,outgoingPlayer=null,outgoingVimeo=null,transitionTimer=null,transitionSerial=0;
-const backHistory=[],backCache=new Map(),playerBindings=new WeakMap();
+const backHistory=[],forwardHistory=[],backCache=new Map(),playerBindings=new WeakMap();
+let suspendedStumble=null,docIndex=0;
 let playbackSerial=0,viewKey=0,viewStart=0,lastKnownPosition=0,lastKnownDuration=0,outgoingKey=0,backFloorPending=false;
-const backButton=document.getElementById("back"),docsButton=document.getElementById("docs");
-const docsFilm={id:"SDZ454K_lBY",start:0,title:"The Multiverse — David Deutsch",link:"https://www.youtube.com/watch?v=SDZ454K_lBY",docs:true};
+const backButton=document.getElementById("back"),docsButton=document.getElementById("docs"),nextButton=document.getElementById("next");
+const docsFilms=[{id:"SDZ454K_lBY",start:300,title:"The Multiverse — David Deutsch",link:"https://www.youtube.com/watch?v=SDZ454K_lBY",docs:true}];
+function setViewingMode(docs){
+ document.body.classList.toggle("docs-selected",docs);
+ document.body.classList.toggle("stumble-selected",!docs);
+ docsButton.setAttribute("aria-pressed",String(docs));
+}
+
 function resumePoint(position,duration){
  const p=Math.max(0,Number(position)||0),d=Number(duration)||0;
  return d>0?Math.min(Math.max(0,d-.25),Math.max(p,d*.10)):p;
 }
-function updateBack(){backButton.disabled=!backHistory.length||rotationBusy;}
-function saveViewingPosition(){
- if(currentFilm<0||activeProgram)return;
+function updateBack(){
+ const docs=Boolean(activeProgram?.docs);
+ backButton.disabled=rotationBusy||(docs?docIndex===0:!backHistory.length);
+ nextButton.disabled=rotationBusy||(docs&&docIndex>=docsFilms.length-1);
+ nextButton.setAttribute("aria-label",docs?"Next documentary":"Next Stumble video");
+ backButton.setAttribute("aria-label",docs?"Previous documentary":"Resume previous Stumble video");
+}
+function captureViewingPosition(){
+ if(currentFilm<0||activeProgram)return null;
  let position=lastKnownPosition,duration=lastKnownDuration;
  try{if(documentaryPlayer){position=documentaryPlayer.getCurrentTime();duration=documentaryPlayer.getDuration();}}catch(e){}
- backHistory.push({index:currentFilm,key:viewKey,position,duration});
+ return {index:currentFilm,key:viewKey,position:Number.isFinite(position)?Math.max(0,position):lastKnownPosition,duration};
+}
+function saveViewingPosition(){
+ const entry=captureViewingPosition();if(!entry)return;
+ backHistory.push(entry);
  if(backHistory.length>200)backHistory.shift();
  updateBack();
 }
 function cacheOutgoing(frame,player,key){
- if(!frame||!player||!key||!backHistory.some(h=>h.key===key))return false;
+ if(!frame||!player||!key||!(backHistory.some(h=>h.key===key)||forwardHistory.some(h=>h.key===key)||suspendedStumble?.key===key))return false;
  frame.id="history-documentary-"+key;frame.classList.remove("outgoing-frame");frame.classList.add("preload-frame");frame.setAttribute("aria-hidden","true");frame.tabIndex=-1;
  backCache.set(key,{frame,player});
  while(backCache.size>2){const [id,old]=backCache.entries().next().value;backCache.delete(id);try{old.player.destroy();}catch(e){}old.frame.remove();}
@@ -2197,7 +2220,7 @@ function scheduleRotationUnlock(){
 }
 const filmTitle=document.querySelector(".film-title a");
 function showNextFilm(index){
- activeProgram=null;docsButton.setAttribute("aria-pressed","false");currentFilm=index;viewKey=++playbackSerial;backFloorPending=false;viewStart=films[index].start;lastKnownPosition=viewStart;lastKnownDuration=0;programButtons.forEach(b=>b.setAttribute("aria-pressed","false"));renderActiveFilm(films[index]);
+ activeProgram=null;setViewingMode(false);currentFilm=index;viewKey=++playbackSerial;backFloorPending=false;viewStart=films[index].start;lastKnownPosition=viewStart;lastKnownDuration=0;programButtons.forEach(b=>b.setAttribute("aria-pressed","false"));renderActiveFilm(films[index]);
 }
 function renderActiveFilm(film){
  ++playerGeneration;videoExplicitlyPaused=false;resetNeverEndClock();vimeoPlaying=false;
@@ -2236,15 +2259,26 @@ setInterval(()=>{
 },100);
 async function nextFilm(){
  if(rotationBusy||currentFilm<0)return;
+ if(activeProgram?.docs){resumeStumble();return;}
  lockRotation();
- try{const index=await selectNextFilm();saveViewingPosition();showNextFilm(index);}
+ try{
+  if(!activeProgram&&forwardHistory.length){saveViewingPosition();restoreStumble(forwardHistory.pop());return;}
+  const index=await selectNextFilm();saveViewingPosition();showNextFilm(index);
+ }
  catch(e){rotationError=true;console.error("Film selection failed",e);}
  finally{scheduleRotationUnlock();}
 }
 function goBack(){
- if(rotationBusy||!backHistory.length)return;
- const entry=backHistory.pop(),film=films[entry.index];
- lockRotation();activeProgram=null;docsButton.setAttribute("aria-pressed","false");currentFilm=entry.index;viewKey=entry.key;
+ if(rotationBusy)return;
+ if(activeProgram?.docs){if(docIndex>0)playDoc(docIndex-1);return;}
+ if(!backHistory.length)return;
+ const entry=backHistory.pop(),current=captureViewingPosition();
+ if(current){forwardHistory.push(current);if(forwardHistory.length>200)forwardHistory.shift();}
+ lockRotation();restoreStumble(entry);
+}
+function restoreStumble(entry){
+ const film=films[entry.index];
+ activeProgram=null;setViewingMode(false);currentFilm=entry.index;viewKey=entry.key;
  const target=resumePoint(entry.position,entry.duration);
  viewStart=target;lastKnownPosition=target;lastKnownDuration=entry.duration;backFloorPending=!entry.duration;
  videoExplicitlyPaused=false;resetNeverEndClock();vimeoPlaying=false;rotationError=false;
@@ -2268,22 +2302,37 @@ function goBack(){
  }finally{scheduleRotationUnlock();updateBack();}
 }
 backButton.addEventListener("click",goBack);
-function openDocs(){
- if(rotationBusy||currentFilm<0||activeProgram?.docs)return;
+function playDoc(index){
+ if(rotationBusy||!docsFilms[index])return;
  lockRotation();
  try{
-  saveViewingPosition();
-  activeProgram=docsFilm;docsButton.setAttribute("aria-pressed","true");
-  viewKey=++playbackSerial;viewStart=0;lastKnownPosition=0;lastKnownDuration=0;backFloorPending=false;
-  renderActiveFilm(docsFilm);
- }finally{scheduleRotationUnlock();}
+  docIndex=index;const film=docsFilms[index];
+  activeProgram=film;setViewingMode(true);
+  viewKey=++playbackSerial;viewStart=film.start;lastKnownPosition=viewStart;lastKnownDuration=0;backFloorPending=false;
+  renderActiveFilm(film);
+ }finally{scheduleRotationUnlock();updateBack();}
+}
+function openDocs(){
+ if(rotationBusy||currentFilm<0||activeProgram?.docs)return;
+ suspendedStumble=captureViewingPosition();
+ playDoc(docIndex);
+}
+function resumeStumble(){
+ if(rotationBusy)return;
+ const entry=suspendedStumble;
+ if(!entry){activeProgram=null;setViewingMode(false);nextFilm();return;}
+ lockRotation();suspendedStumble=null;restoreStumble(entry);
 }
 docsButton.addEventListener("click",openDocs);
+nextButton.addEventListener("click",()=>{
+ if(activeProgram?.docs){if(docIndex<docsFilms.length-1)playDoc(docIndex+1);}
+ else nextFilm();
+});
 diceButton.addEventListener("click",()=>{
- if(moodOpen||exclusiveOpen){returnToRegularFeed();return;}
  if(rotationBusy)return;
- if(activeProgram||!channelList.hidden){returnToRegularFeed();return;}
- nextFilm();
+ if(activeProgram?.docs){resumeStumble();return;}
+ if(moodOpen||exclusiveOpen||activeProgram||!channelList.hidden){returnToRegularFeed();return;}
+ setViewingMode(false);nextFilm();
 });
 const originalButton=document.getElementById("original-programming"),channelList=document.getElementById("channel-list"),channelActions=document.getElementById("channel-actions");
 const moods=[
@@ -2304,8 +2353,7 @@ firstLinkRow.addEventListener("click",event=>{
  const button=event.target.closest("button");
  if(!button||button.disabled||button.parentElement!==firstLinkRow)return;
  firstLinkRow.querySelectorAll("button").forEach(b=>b.classList.toggle("last-selected",b===button));
- if(button.id==="dice")document.body.classList.add("stumble-selected");
- else if(button.id==="original-programming"||button.id==="exclusive-content"||button.id==="docs")document.body.classList.remove("stumble-selected");
+ if(button.id==="original-programming"||button.id==="exclusive-content"){document.body.classList.remove("stumble-selected","docs-selected");}
 },true);
 
 let moodScrollFrame=0,moodScrollDirection=0,moodAuto=false,moodLastFrame=0,moodLastTap=-1000,moodLastDirection=0,moodPosition=0,moodWidth=0,moodTarget=null,moodEaseElapsed=0,moodEaseDuration=0,moodEaseDistance=0,moodEaseApplied=0,moodStartWidth=0,moodEndWidth=0,moodHalf=0,moodGroupWidths=[0,0];
