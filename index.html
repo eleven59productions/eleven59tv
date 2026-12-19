@@ -2120,12 +2120,13 @@ function reserveUnseenFilm(){
  writeRotationState(chosen.state);
  return films.findIndex(f=>f.id===chosen.id);
 }
-let warmSlot=null,warmSecond=null,warmTimer=null,warmSerial=0;
+let warmSlot=null,warmSecond=null,warmDoc=null,warmTimer=null,docWarmTimer=null,warmSerial=0;
 function rotationFingerprint(state){return JSON.stringify([state?.seen||[],state?.last||null,state?.pending?.id||null]);}
 function discardSlot(slot){
  if(!slot)return;
  if(warmSlot===slot)warmSlot=null;
  if(warmSecond===slot)warmSecond=null;
+ if(warmDoc===slot)warmDoc=null;
  slot.cancelled=true;
  try{slot.player?.destroy();}catch(e){}
  slot.frame?.remove();
@@ -2139,8 +2140,9 @@ function warmDepth(){
  if(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<4)return 1;
  return 2;
 }
-function isStandby(slot){return warmSlot===slot||warmSecond===slot;}
+function isStandby(slot){return warmSlot===slot||warmSecond===slot||warmDoc===slot;}
 function schedulePreload(){
+ scheduleDocsPreload();
  if(warmTimer||activeProgram||moodOpen||exclusiveOpen||document.hidden||!warmDepth()||(warmSlot&&(warmDepth()<2||warmSecond||!warmSlot.buffered)))return;
  warmTimer=setTimeout(()=>{warmTimer=null;startPreload();},100);
 }
@@ -2152,13 +2154,36 @@ function startPreload(){
  if(second&&(warmDepth()<2||warmSecond||!warmSlot.buffered))return;
  const state=second?warmSlot.chosen.state:actual,chosen=drawUnseenFilm(state,rotationIds),film=films.find(f=>f.id===chosen.id);
  if(!film||film.provider==="vimeo"||(second&&chosen.id===warmSlot.film.id))return;
+ createWarmPlayer(film,chosen,rotationFingerprint(state),slot=>{if(second)warmSecond=slot;else warmSlot=slot;});
+}
+function wantedDoc(){
+ if(activeProgram?.docs)return docsFilms[docIndex+1]||null;
+ if(activeProgram||moodOpen||exclusiveOpen)return null;
+ return docsFilms[docIndex]||null;
+}
+function scheduleDocsPreload(){
+ if(docWarmTimer||document.hidden||!warmDepth()||!window.YT?.Player)return;
+ const film=wantedDoc();if(!film)return;
+ if(warmDoc?.film.id===film.id&&warmDoc.film.start===film.start)return;
+ // Protect Stumble on slower devices: let its first standby buffer before Docs.
+ if(warmDepth()===1&&warmSlot&&!warmSlot.buffered)return;
+ docWarmTimer=setTimeout(()=>{
+  docWarmTimer=null;
+  const next=wantedDoc();if(!next||document.hidden||!warmDepth()||!window.YT?.Player)return;
+  if(warmDepth()===1&&warmSlot&&!warmSlot.buffered)return;
+  if(warmDoc?.film.id===next.id&&warmDoc.film.start===next.start)return;
+  discardSlot(warmDoc);
+  createWarmPlayer(next,null,null,slot=>{warmDoc=slot;});
+ },150);
+}
+function createWarmPlayer(film,chosen,fingerprint,register){
  const frame=document.createElement("iframe");
- frame.id="warm-documentary-"+(++warmSerial);frame.className="preload-frame";frame.title="Next video";frame.setAttribute("aria-hidden","true");frame.tabIndex=-1;
+ frame.id="warm-documentary-"+(++warmSerial);frame.className="preload-frame";frame.title=film.docs?"Next documentary":"Next video";frame.setAttribute("aria-hidden","true");frame.tabIndex=-1;
  frame.allow="autoplay; encrypted-media; picture-in-picture; fullscreen";frame.allowFullscreen=true;
  frame.src="https://www.youtube.com/embed/"+film.id+"?autoplay=1&mute=1&start="+film.start+"&cc_load_policy=0&playsinline=1&enablejsapi=1&origin="+encodeURIComponent(location.origin);
  document.getElementById("player").appendChild(frame);
- const slot={film,chosen,fingerprint:rotationFingerprint(state),frame,player:null,ready:false,buffered:false,promoted:false,cancelled:false,generation:0};
- if(second)warmSecond=slot;else warmSlot=slot;
+ const slot={film,chosen,fingerprint,frame,player:null,ready:false,buffered:false,promoted:false,cancelled:false,generation:0};
+ register(slot);
  const isCurrent=p=>slot.promoted&&playerBindings.get(p)===playerGeneration&&documentaryPlayer===p;
  const configure=p=>{try{p.setVolume(75);disableCaptions(p);if(listenRequested&&!videoExplicitlyPaused)p.unMute();else p.mute();if(videoExplicitlyPaused)p.pauseVideo();else p.playVideo();}catch(e){}};
  try{slot.player=new YT.Player(frame,{events:{
@@ -2183,13 +2208,28 @@ function startPreload(){
 function promoteWarm(film){
  const slot=warmSlot;
  if(!slot||slot.film.id!==film.id||!slot.player||!slot.ready){discardWarm();return false;}
- warmSlot=warmSecond;warmSecond=null;slot.promoted=true;slot.generation=++playerGeneration;programSeekPending=false;autoplayRetryUsed=false;
+ warmSlot=warmSecond;warmSecond=null;return promotePreparedSlot(slot);
+}
+function promoteDocs(film){
+ const slot=warmDoc;
+ if(!slot||slot.film.id!==film.id||slot.film.start!==film.start||!slot.player){discardSlot(slot);return false;}
+ warmDoc=null;return promotePreparedSlot(slot);
+}
+function promotePreparedSlot(slot){
+ const film=slot.film;
+ slot.promoted=true;slot.generation=++playerGeneration;programSeekPending=false;autoplayRetryUsed=false;
  newFrame("",film.title,slot.frame);
  documentaryPlayer=slot.player;playerBindings.set(slot.player,playerGeneration);
- try{slot.player.setVolume(75);disableCaptions(slot.player);if(listenRequested)slot.player.unMute();else slot.player.mute();slot.player.playVideo();}catch(e){rotationError=true;}
+ // An in-flight Docs iframe can also be promoted, avoiding a fresh load;
+ // its existing onReady callback will configure and start it.
+ if(slot.ready)try{
+  slot.player.setVolume(75);disableCaptions(slot.player);
+  if(film.docs&&slot.buffered&&Math.abs(slot.player.getCurrentTime()-film.start)>.35)slot.player.seekTo(film.start,true);
+  if(listenRequested)slot.player.unMute();else slot.player.mute();slot.player.playVideo();
+ }catch(e){rotationError=true;}
  schedulePreload();return true;
 }
-navigator.connection?.addEventListener?.("change",()=>{const depth=warmDepth();if(!depth)discardWarm();else if(depth===1)discardSlot(warmSecond);else schedulePreload();});
+navigator.connection?.addEventListener?.("change",()=>{const depth=warmDepth();if(!depth){discardWarm();discardSlot(warmDoc);}else if(depth===1){discardSlot(warmSecond);schedulePreload();}else schedulePreload();});
 function selectNextFilm(){
  if(navigator.locks?.request)return navigator.locks.request(rotationKey,reserveUnseenFilm);
  return Promise.resolve().then(reserveUnseenFilm);
@@ -2226,7 +2266,7 @@ function renderActiveFilm(film){
  ++playerGeneration;videoExplicitlyPaused=false;resetNeverEndClock();vimeoPlaying=false;
  rotationError=false;lastLoopAt=0;filmTitle.textContent=film.title;filmTitle.href=film.link;documentary.title=film.title;
  // newFrame retains the previous player until the incoming video is playing.
- if(film.docs){mountYouTube(film);return;}
+ if(film.docs){if(!promoteDocs(film))mountYouTube(film);return;}
  if(!film.kind&&promoteWarm(film))return;
  discardWarm();
  if(film.provider==="vimeo")mountVimeo(film);else mountYouTube(film);
@@ -2655,7 +2695,8 @@ function initYouTube(){
  }}}});
  playerBindings.set(documentaryPlayer,generation);
 };
-window.onYouTubeIframeAPIReady=()=>{initYouTube();if(rotationReady)schedulePreload();};
+window.onYouTubeIframeAPIReady=()=>{initYouTube();if(rotationReady)schedulePreload();else if(warmDepth()>1)scheduleDocsPreload();};
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!rotationBusy)schedulePreload();});
 const youtubeApi=document.createElement("script");
 youtubeApi.src="https://www.youtube.com/iframe_api";
 
