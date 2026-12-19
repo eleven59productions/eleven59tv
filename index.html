@@ -1991,7 +1991,7 @@ const backHistory=[],forwardHistory=[],backCache=new Map(),playerBindings=new We
 let suspendedStumble=null,docIndex=0;
 let playbackSerial=0,viewKey=0,viewStart=0,lastKnownPosition=0,lastKnownDuration=0,outgoingKey=0,backFloorPending=false;
 const backButton=document.getElementById("back"),docsButton=document.getElementById("docs"),nextButton=document.getElementById("next");
-const docsFilms=[{id:"SDZ454K_lBY",start:300,title:"The Multiverse — David Deutsch",link:"https://www.youtube.com/watch?v=SDZ454K_lBY",docs:true}];
+const docsFilms=[{id:"SDZ454K_lBY",start:300,title:"The Multiverse — David Deutsch",link:"https://www.youtube.com/watch?v=SDZ454K_lBY",docs:true},{id:"vEvITI5rYNo",start:76,title:"Documentary",link:"https://www.youtube.com/watch?v=vEvITI5rYNo",docs:true,autoTitle:true}];
 function setViewingMode(docs){
  document.body.classList.toggle("docs-selected",docs);
  document.body.classList.toggle("stumble-selected",!docs);
@@ -2096,7 +2096,7 @@ function activeFilm(){return activeProgram||films[currentFilm];}
 let currentFilm=-1,lastLoopAt=0,rotationBusy=false,rotationError=false,rotationUnlockTimer=null,rotationReady=false,rotationStartedAt=0;
 const rotationIds=films.map(f=>f.id),rotationKey="eleven59.tv.rotation.v1";
 let rotationMemory={seen:[],last:null};
-function confirmRotationPlayback(id){if(activeFilm()?.id===id){rotationError=false;rotationReady=true;revealIncomingFrame();scheduleRotationUnlock();schedulePreload();}}
+function confirmRotationPlayback(id){if(activeFilm()?.id===id){const film=activeFilm();if(film.autoTitle){try{const title=documentaryPlayer?.getVideoData()?.title;if(title){film.title=title;filmTitle.textContent=title;documentary.title=title;film.autoTitle=false;}}catch(e){}}rotationError=false;rotationReady=true;revealIncomingFrame();scheduleRotationUnlock();schedulePreload();}}
 let rotationStorageFailed=false;
 function readRotationState(){
  if(!rotationStorageFailed)try{const raw=localStorage.getItem(rotationKey);if(raw){const saved=JSON.parse(raw);if(saved&&Array.isArray(saved.seen))return saved;}}catch(e){rotationStorageFailed=true;}
