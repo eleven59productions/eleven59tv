@@ -1992,7 +1992,7 @@ let vimeoPlayer=null, playerGeneration=0;
 const vimeoScript=document.createElement("script");vimeoScript.src="https://player.vimeo.com/api/player.js";document.head.appendChild(vimeoScript);
 let outgoingFrame=null,outgoingPlayer=null,outgoingVimeo=null,transitionTimer=null,transitionSerial=0;
 const backHistory=[],forwardHistory=[],backCache=new Map(),playerBindings=new WeakMap();
-let suspendedStumble=null,docIndex=0,pendingDocs=false,pendingWatch=false,watchToEnd=false;
+let suspendedStumble=null,docIndex=-1,pendingDocs=0,pendingWatch=false,watchToEnd=false;
 const docsHistory=[];
 let playbackSerial=0,viewKey=0,viewStart=0,lastKnownPosition=0,lastKnownDuration=0,outgoingKey=0,backFloorPending=false;
 const backButton=document.getElementById("back"),docsButton=document.getElementById("docs"),watchButton=document.getElementById("watch");
@@ -2119,6 +2119,36 @@ function drawUnseenFilm(state,ids,random=Math.random){
  const id=pool[Math.floor(random()*pool.length)];seen.add(id);
  return {id,state:{seen:[...seen],last:id}};
 }
+// Docs has its own persistent shuffled bag; planning never consumes a selection.
+const docRotationKey="eleven59.tv.docs.rotation.v1",docIds=docsFilms.map(f=>f.id);
+let docRotationMemory={seen:[],last:null},docPlan=[],docPlanFingerprint=null,docStorageFailed=false;
+function readDocRotation(){
+ if(!docStorageFailed)try{const raw=localStorage.getItem(docRotationKey);if(raw){const saved=JSON.parse(raw);if(Array.isArray(saved?.seen))return saved;}}catch(e){docStorageFailed=true;}
+ return docRotationMemory;
+}
+function writeDocRotation(state){
+ docRotationMemory=state;
+ if(!docStorageFailed)try{localStorage.setItem(docRotationKey,JSON.stringify(state));}catch(e){docStorageFailed=true;}
+}
+function planDocs(count){
+ const state=readDocRotation(),fingerprint=rotationFingerprint(state);
+ if(docPlanFingerprint!==fingerprint){docPlan=[];docPlanFingerprint=fingerprint;}
+ while(docPlan.length<count){
+  const prior=docPlan.length?docPlan[docPlan.length-1].state:state;
+  docPlan.push(drawUnseenFilm(prior,docIds));
+ }
+ return docPlan;
+}
+function reserveDocSelection(){
+ let chosen;
+ do{
+  chosen=planDocs(Math.max(1,docIds.length))[0];
+  docPlan.shift();writeDocRotation(chosen.state);
+  docPlanFingerprint=rotationFingerprint(chosen.state);
+ // Back is an intentional replay; never immediately repeat that visible doc on a forward click.
+ }while(docIds.length>1&&docIndex>=0&&chosen.id===docsFilms[docIndex]?.id);
+ return docsFilms.findIndex(f=>f.id===chosen.id);
+}
 function reserveUnseenFilm(){
  const state=readRotationState();
  // Commit a warmed candidate only if the shared rotation state is unchanged.
@@ -2165,9 +2195,12 @@ function startPreload(){
 }
 function wantedDocs(){
  if(moodOpen||exclusiveOpen||(activeProgram&&!activeProgram.docs))return [];
- const count=docsFilms.length,depth=warmDepth();
- const start=activeProgram?.docs?1:0,limit=Math.min(depth,count-start);
- return Array.from({length:limit},(_,i)=>docsFilms[(docIndex+start+i)%count]);
+ const active=activeProgram?.docs?activeProgram.id:null,depth=warmDepth();
+ // On high-capacity connections, Docs can keep three future selections warm.
+ const limit=Math.min(depth===2&&active?3:depth,docsFilms.length-(active?1:0));
+ if(!limit)return [];
+ const ids=[...new Set(planDocs(Math.max(docIds.length+1,limit)).map(choice=>choice.id).filter(id=>id!==active))].slice(0,limit);
+ return ids.map(id=>docsFilms.find(f=>f.id===id));
 }
 function trimDocStandby(){
  const targets=wantedDocs(),keep=new Set(targets.map(f=>f.id));
@@ -2176,6 +2209,7 @@ function trimDocStandby(){
 function scheduleDocsPreload(){
  if(docWarmTimer||document.hidden||!warmDepth()||!window.YT?.Player)return;
  const targets=wantedDocs();if(!targets.length)return;
+ trimDocStandby();
  // Keep existing buffered players and warm the most likely selection first.
  if(targets.every(f=>docStandby.has(f.id)))return;
  if(warmDepth()===1&&warmSlot&&!warmSlot.buffered&&!activeProgram?.docs)return;
@@ -2283,11 +2317,11 @@ function scheduleRotationUnlock(){
  clearTimeout(rotationUnlockTimer);
  const generation=playerGeneration;
  // Ignore repeated taps during loading and allow recovery if the provider never reports playback.
- const delay=rotationReady||rotationError?0:Math.max(0,1800-(performance.now()-rotationStartedAt));
+ const delay=rotationReady?(activeProgram?.docs&&outgoingFrame?36:0):rotationError?0:Math.max(0,1800-(performance.now()-rotationStartedAt));
  rotationUnlockTimer=setTimeout(()=>{
   if(generation!==playerGeneration)return;
   rotationBusy=false;diceButton.disabled=false;docsButton.disabled=false;updateBack();diceButton.removeAttribute("aria-busy");
-  if(pendingDocs){pendingDocs=false;openDocs();return;}
+  if(pendingDocs){pendingDocs--;if(rotationReady&&activeProgram?.docs&&outgoingFrame)clearOutgoingFrame();openDocs();return;}
   if(pendingWatch){pendingWatch=false;toggleWatch();return;}
   if(pendingRegularReturn){pendingRegularReturn=false;nextFilm();return;}
   if(pendingMood!==null){const request=pendingMood;pendingMood=null;playMood(request);return;}
@@ -2417,14 +2451,14 @@ function playDoc(index){
  }finally{scheduleRotationUnlock();updateBack();}
 }
 function openDocs(){
- if(rotationBusy||currentFilm<0){pendingDocs=true;return;}
- if(activeProgram?.docs){
-  if(docsFilms.length>1){docsHistory.push(docIndex);if(docsHistory.length>200)docsHistory.shift();playDoc((docIndex+1)%docsFilms.length);}
-  return;
+ // Queue at most two further deliberate taps, never tear down a player mid-handoff.
+ if(rotationBusy||currentFilm<0){pendingDocs=Math.min(2,pendingDocs+1);return;}
+ if(!activeProgram?.docs){
+  if(watchToEnd)setWatchMode(false);
+  suspendedStumble=captureViewingPosition();
  }
- if(watchToEnd)setWatchMode(false);
- suspendedStumble=captureViewingPosition();
- playDoc(docIndex);
+ if(docIndex>=0){docsHistory.push(docIndex);if(docsHistory.length>200)docsHistory.shift();}
+ playDoc(reserveDocSelection());
 }
 function resumeStumble(){
  if(rotationBusy)return;
