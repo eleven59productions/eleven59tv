@@ -1987,7 +1987,7 @@ let vimeoPlayer=null, playerGeneration=0;
 const vimeoScript=document.createElement("script");vimeoScript.src="https://player.vimeo.com/api/player.js";document.head.appendChild(vimeoScript);
 let outgoingFrame=null,outgoingPlayer=null,outgoingVimeo=null,transitionTimer=null,transitionSerial=0;
 const backHistory=[],forwardHistory=[],backCache=new Map(),playerBindings=new WeakMap();
-let suspendedStumble=null,docIndex=0;
+let suspendedStumble=null,docIndex=0,pendingDocs=false;
 const docsHistory=[];
 let playbackSerial=0,viewKey=0,viewStart=0,lastKnownPosition=0,lastKnownDuration=0,outgoingKey=0,backFloorPending=false;
 const backButton=document.getElementById("back"),docsButton=document.getElementById("docs");
@@ -2031,8 +2031,9 @@ function clearOutgoingFrame(){
  clearTimeout(transitionTimer);transitionTimer=null;
  const frame=outgoingFrame,player=outgoingPlayer,vimeo=outgoingVimeo,key=outgoingKey;
  outgoingFrame=null;outgoingPlayer=null;outgoingVimeo=null;outgoingKey=0;
- if(!cacheOutgoing(frame,player,key)){if(frame)frame.remove();try{if(player)player.destroy();}catch(e){}}
+ if(!cacheDocOutgoing(frame,player)&&!cacheOutgoing(frame,player,key)){if(frame)frame.remove();try{if(player)player.destroy();}catch(e){}}
  if(vimeo)try{Promise.resolve(vimeo.destroy()).catch(()=>{});}catch(e){}
+ if(frame?.dataset.docId)scheduleDocsPreload();
 }
 function revealIncomingFrame(){
  if(!outgoingFrame)return;
@@ -2061,6 +2062,7 @@ function newFrame(src,title,preparedFrame=null){
  if(!preparedFrame){frame.src=src;document.getElementById("player").appendChild(frame);}
  else{frame.classList.remove("preload-frame");frame.removeAttribute("aria-hidden");frame.removeAttribute("tabindex");}
  documentary=frame;frame.dataset.viewKey=String(viewKey);
+ if(activeFilm()?.docs)frame.dataset.docId=activeFilm().id;else delete frame.dataset.docId;
  clearTimeout(transitionTimer);const serial=++transitionSerial;
  if(outgoingFrame)transitionTimer=setTimeout(()=>{if(serial===transitionSerial)clearOutgoingFrame();},12000);
  return frame;
@@ -2119,13 +2121,14 @@ function reserveUnseenFilm(){
  writeRotationState(chosen.state);
  return films.findIndex(f=>f.id===chosen.id);
 }
-let warmSlot=null,warmSecond=null,warmDoc=null,warmTimer=null,docWarmTimer=null,warmSerial=0;
+let warmSlot=null,warmSecond=null,warmTimer=null,docWarmTimer=null,warmSerial=0;
+const docStandby=new Map();
 function rotationFingerprint(state){return JSON.stringify([state?.seen||[],state?.last||null,state?.pending?.id||null]);}
 function discardSlot(slot){
  if(!slot)return;
  if(warmSlot===slot)warmSlot=null;
  if(warmSecond===slot)warmSecond=null;
- if(warmDoc===slot)warmDoc=null;
+ if(docStandby.get(slot.film?.id)===slot)docStandby.delete(slot.film.id);
  slot.cancelled=true;
  try{slot.player?.destroy();}catch(e){}
  slot.frame?.remove();
@@ -2139,7 +2142,7 @@ function warmDepth(){
  if(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<4)return 1;
  return 2;
 }
-function isStandby(slot){return warmSlot===slot||warmSecond===slot||warmDoc===slot;}
+function isStandby(slot){return warmSlot===slot||warmSecond===slot||docStandby.get(slot.film?.id)===slot;}
 function schedulePreload(){
  scheduleDocsPreload();
  if(warmTimer||activeProgram||moodOpen||exclusiveOpen||document.hidden||!warmDepth()||(warmSlot&&(warmDepth()<2||warmSecond||!warmSlot.buffered)))return;
@@ -2155,25 +2158,46 @@ function startPreload(){
  if(!film||film.provider==="vimeo"||(second&&chosen.id===warmSlot.film.id))return;
  createWarmPlayer(film,chosen,rotationFingerprint(state),slot=>{if(second)warmSecond=slot;else warmSlot=slot;});
 }
-function wantedDoc(){
- if(activeProgram?.docs)return docsFilms.length>1?docsFilms[(docIndex+1)%docsFilms.length]:null;
- if(activeProgram||moodOpen||exclusiveOpen)return null;
- return docsFilms[docIndex]||null;
+function wantedDocs(){
+ if(moodOpen||exclusiveOpen||(activeProgram&&!activeProgram.docs))return [];
+ const count=docsFilms.length,depth=warmDepth();
+ const start=activeProgram?.docs?1:0,limit=Math.min(depth,count-start);
+ return Array.from({length:limit},(_,i)=>docsFilms[(docIndex+start+i)%count]);
+}
+function trimDocStandby(){
+ const targets=wantedDocs(),keep=new Set(targets.map(f=>f.id));
+ for(const [id,slot] of docStandby)if(!keep.has(id))discardSlot(slot);
 }
 function scheduleDocsPreload(){
  if(docWarmTimer||document.hidden||!warmDepth()||!window.YT?.Player)return;
- const film=wantedDoc();if(!film)return;
- if(warmDoc?.film.id===film.id&&warmDoc.film.start===film.start)return;
- // Protect Stumble on slower devices: let its first standby buffer before Docs.
- if(warmDepth()===1&&warmSlot&&!warmSlot.buffered)return;
+ const targets=wantedDocs();if(!targets.length)return;
+ // Keep existing buffered players and warm the most likely selection first.
+ if(targets.every(f=>docStandby.has(f.id)))return;
+ if(warmDepth()===1&&warmSlot&&!warmSlot.buffered&&!activeProgram?.docs)return;
  docWarmTimer=setTimeout(()=>{
   docWarmTimer=null;
-  const next=wantedDoc();if(!next||document.hidden||!warmDepth()||!window.YT?.Player)return;
-  if(warmDepth()===1&&warmSlot&&!warmSlot.buffered)return;
-  if(warmDoc?.film.id===next.id&&warmDoc.film.start===next.start)return;
-  discardSlot(warmDoc);
-  createWarmPlayer(next,null,null,slot=>{warmDoc=slot;});
- },150);
+  if(document.hidden||!warmDepth()||!window.YT?.Player)return;
+  if(warmDepth()===1&&warmSlot&&!warmSlot.buffered&&!activeProgram?.docs)return;
+  const targets=wantedDocs();if(!targets.length)return;
+  trimDocStandby();
+  const next=targets.find(f=>!docStandby.has(f.id));if(!next)return;
+  if(outgoingPlayer&&outgoingFrame?.dataset.docId===next.id)return;
+  // Do not start a second background transfer until the first is buffered.
+  const earlier=targets.slice(0,targets.indexOf(next));
+  if(earlier.some(f=>!docStandby.get(f.id)?.buffered))return;
+  createWarmPlayer(next,null,null,slot=>docStandby.set(next.id,slot));
+ },100);
+}
+function cacheDocOutgoing(frame,player){
+ const film=docsFilms.find(f=>f.id===frame?.dataset.docId);
+ if(!film||!player||!warmDepth()||!wantedDocs().some(f=>f.id===film.id))return false;
+ const existing=docStandby.get(film.id);
+ if(existing?.buffered)return false;
+ if(existing)discardSlot(existing);
+ frame.id="doc-cache-"+(++warmSerial);frame.classList.remove("outgoing-frame");frame.classList.add("preload-frame");frame.setAttribute("aria-hidden","true");frame.tabIndex=-1;
+ try{player.mute();player.pauseVideo();player.seekTo(film.start,true);player.pauseVideo();}catch(e){return false;}
+ const slot={film,frame,player,ready:true,buffered:true,promoted:false,cancelled:false,generation:0,recycled:true};
+ docStandby.set(film.id,slot);trimDocStandby();scheduleDocsPreload();return true;
 }
 function createWarmPlayer(film,chosen,fingerprint,register){
  const frame=document.createElement("iframe");
@@ -2210,9 +2234,15 @@ function promoteWarm(film){
  warmSlot=warmSecond;warmSecond=null;return promotePreparedSlot(slot);
 }
 function promoteDocs(film){
- const slot=warmDoc;
- if(!slot||slot.film.id!==film.id||slot.film.start!==film.start||!slot.player){discardSlot(slot);return false;}
- warmDoc=null;return promotePreparedSlot(slot);
+ let slot=docStandby.get(film.id);
+ // Rapid cycling can return to the outgoing player before its frame is hidden.
+ if(!slot&&outgoingFrame?.dataset.docId===film.id&&outgoingPlayer){
+  slot={film,frame:outgoingFrame,player:outgoingPlayer,ready:true,buffered:true,recycled:true};
+  outgoingFrame=null;outgoingPlayer=null;outgoingVimeo=null;outgoingKey=0;clearTimeout(transitionTimer);
+  slot.frame.classList.remove("outgoing-frame");
+ }
+ if(!slot||slot.film.start!==film.start||!slot.player){discardSlot(slot);return false;}
+ docStandby.delete(film.id);return promotePreparedSlot(slot);
 }
 function promotePreparedSlot(slot){
  const film=slot.film;
@@ -2228,7 +2258,7 @@ function promotePreparedSlot(slot){
  }catch(e){rotationError=true;}
  schedulePreload();return true;
 }
-navigator.connection?.addEventListener?.("change",()=>{const depth=warmDepth();if(!depth){discardWarm();discardSlot(warmDoc);}else if(depth===1){discardSlot(warmSecond);schedulePreload();}else schedulePreload();});
+navigator.connection?.addEventListener?.("change",()=>{const depth=warmDepth();if(!depth){discardWarm();for(const slot of [...docStandby.values()])discardSlot(slot);}else if(depth===1){discardSlot(warmSecond);trimDocStandby();schedulePreload();}else schedulePreload();});
 function selectNextFilm(){
  if(navigator.locks?.request)return navigator.locks.request(rotationKey,reserveUnseenFilm);
  return Promise.resolve().then(reserveUnseenFilm);
@@ -2240,7 +2270,7 @@ function advanceAfterEnd(generation){
 }
 function lockRotation(){
  clearTimeout(rotationUnlockTimer);
- rotationBusy=true;updateBack();docsButton.disabled=true;rotationReady=false;rotationStartedAt=performance.now();
+ rotationBusy=true;updateBack();rotationReady=false;rotationStartedAt=performance.now();
  diceButton.disabled=!moodOpen&&!exclusiveOpen;diceButton.setAttribute("aria-busy","true");
 }
 function scheduleRotationUnlock(){
@@ -2252,6 +2282,7 @@ function scheduleRotationUnlock(){
  rotationUnlockTimer=setTimeout(()=>{
   if(generation!==playerGeneration)return;
   rotationBusy=false;diceButton.disabled=false;docsButton.disabled=false;updateBack();diceButton.removeAttribute("aria-busy");
+  if(pendingDocs){pendingDocs=false;openDocs();return;}
   if(pendingRegularReturn){pendingRegularReturn=false;nextFilm();return;}
   if(pendingMood!==null){const request=pendingMood;pendingMood=null;playMood(request);return;}
   if(pendingChannel){const request=pendingChannel;pendingChannel=null;playChannel(request.index,request.kind); }
@@ -2352,7 +2383,7 @@ function playDoc(index){
  }finally{scheduleRotationUnlock();updateBack();}
 }
 function openDocs(){
- if(rotationBusy||currentFilm<0)return;
+ if(rotationBusy||currentFilm<0){pendingDocs=true;return;}
  if(activeProgram?.docs){
   if(docsFilms.length>1){docsHistory.push(docIndex);if(docsHistory.length>200)docsHistory.shift();playDoc((docIndex+1)%docsFilms.length);}
   return;
