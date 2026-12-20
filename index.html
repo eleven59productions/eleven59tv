@@ -3181,7 +3181,8 @@ function setThoughts(open){
 function updateScriptThought(){
  const thought=screenplays[scriptIndex].thought;
  clearTimeout(thoughtTimer);
- if(!document.body.classList.contains("thoughts-open")||reducedMotion.matches){thoughtText.textContent=thought;thoughtText.classList.remove("changing");return;}
+ if(!document.body.classList.contains("thoughts-open"))return;
+ if(reducedMotion.matches){thoughtText.textContent=thought;thoughtText.classList.remove("changing");return;}
  if(thoughtText.textContent===thought){thoughtText.classList.remove("changing");return;}
  thoughtText.classList.add("changing");
  thoughtTimer=setTimeout(()=>{thoughtText.textContent=thought;thoughtText.classList.remove("changing");},350);
