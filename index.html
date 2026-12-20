@@ -3654,10 +3654,10 @@ function startScriptAmbient(){
    const origin=performance.now(),initial=selected.volume,oldVolumes=others.map(a=>a.volume);
    function fade(){
     if(generation!==scriptAmbientGeneration||!scriptsOpen)return;
-    const t=Math.max(0,Math.min(1,(performance.now()-origin)/160));
+    const t=Math.max(0,Math.min(1,(performance.now()-origin)/100));
     selected.volume=initial+(THEME_VOLUME-initial)*t;
     others.forEach((a,i)=>{a.volume=oldVolumes[i]*(1-t);});
-    if(t<1)scriptFadeFrame=setTimeout(fade,30);
+    if(t<1)scriptFadeFrame=setTimeout(fade,15);
     else others.forEach(a=>{a.pause();a.volume=THEME_VOLUME;});
    }
    fade();
