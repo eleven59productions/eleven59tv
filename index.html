@@ -579,8 +579,8 @@ body.scripts-selected #script-footer-actions{display:flex}
 @media(max-width:700px) and (orientation:portrait){#script-footer-actions{top:calc(100% + 2px);height:36px;gap:16px}#script-footer-actions button{min-width:80px}}
 @media(max-height:500px) and (orientation:landscape) and (pointer:coarse){#script-footer-actions{top:100%;height:28px}}
 /* Screenplay index, optically opposite the More panel; an inset overlay on narrow displays. */
-#script-list-panel{position:absolute;right:0;left:auto;top:0;bottom:0;width:min(64%,310px);box-sizing:border-box;z-index:13;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:10px;padding:clamp(12px,2.4vw,26px);background:rgba(20,20,20,.96);color:#fff;text-align:left;visibility:hidden;opacity:0;pointer-events:none;transform:translateX(9px);transition:opacity .14s ease,transform .14s ease,visibility .14s;overflow:auto}
-body.scripts-selected.script-list-open #script-list-panel{opacity:1;visibility:visible;pointer-events:auto;transform:translateX(0)}
+#script-list-panel{position:absolute;right:0;left:auto;top:0;bottom:0;width:min(64%,310px);box-sizing:border-box;z-index:13;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:10px;padding:clamp(12px,2.4vw,26px);background:rgba(20,20,20,.96);color:#fff;text-align:left;visibility:hidden;opacity:0;pointer-events:none;transform:none;transition:opacity .32s cubic-bezier(.22,.61,.36,1),visibility 0s linear .32s;overflow:auto}
+body.scripts-selected.script-list-open #script-list-panel{opacity:1;visibility:visible;pointer-events:auto;transform:none;transition:opacity .15s ease,visibility 0s}
 body.scripts-selected.script-list-exterior #player{overflow:visible}
 body.scripts-selected.script-list-exterior #script-list-panel{right:auto;left:calc(100% + 18px);width:var(--script-list-space,218px);padding:0;background:transparent}
 #script-list-panel button{display:block;flex:none;max-width:100%;border:0;background:none;color:#fff!important;text-align:left;font:400 13px/1.5 Arial,Helvetica,sans-serif;letter-spacing:0;padding:2px 0;margin:0;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;text-decoration-skip-ink:none;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transform:none!important;white-space:normal}
@@ -3473,8 +3473,21 @@ const scriptStates=screenplays.map(film=>{
   const el=document.createElement("div");el.className="script-page";el.dataset.page="1";el.setAttribute("aria-label","Page 1");
   const image=document.createElement("img");image.className="script-preview";image.alt="";image.decoding="sync";image.src=scriptCovers[film.id];el.appendChild(image);pages.appendChild(el);previewPages.push(el);status.hidden=true;
  }
- const state={film,panel,status,pages,previewPages,slots:[],load:null,document:null,step:0,saveTimer:0,loaded:false};
- panel.addEventListener("scroll",()=>{if(!state.loaded)return;clearTimeout(state.saveTimer);state.saveTimer=setTimeout(()=>saveScriptPosition(state),100);},{passive:true});
+ const state={film,panel,status,pages,previewPages,slots:[],load:null,document:null,step:0,saveTimer:0,loaded:false,readGestureUntil:0,readGestureTop:0};
+ // A selection, saved-position restore or PDF reflow must never dismiss the index.
+ function noteReadingGesture(event){
+  if(!event.isTrusted||!scriptsOpen||!panel.classList.contains("active")||!document.body.classList.contains("script-list-open"))return;
+  const now=performance.now();
+  if(now>state.readGestureUntil)state.readGestureTop=panel.scrollTop;
+  state.readGestureUntil=now+1600;
+ }
+ for(const type of ["wheel","touchmove","pointerdown"])panel.addEventListener(type,noteReadingGesture,{passive:true});
+ panel.addEventListener("pointermove",event=>{if(event.buttons)noteReadingGesture(event);},{passive:true});
+ panel.addEventListener("keydown",event=>{if(["ArrowUp","ArrowDown","PageUp","PageDown","Home","End"," "].includes(event.key))noteReadingGesture(event);});
+ panel.addEventListener("scroll",()=>{
+  if(scriptsOpen&&panel.classList.contains("active")&&document.body.classList.contains("script-list-open")&&state.readGestureUntil>0&&performance.now()<=state.readGestureUntil&&Math.abs(panel.scrollTop-state.readGestureTop)>=4){state.readGestureUntil=0;setScriptList(false);}
+  if(!state.loaded)return;clearTimeout(state.saveTimer);state.saveTimer=setTimeout(()=>saveScriptPosition(state),100);
+ },{passive:true});
  return state;
 });
 function persistScripts(){
@@ -3602,11 +3615,13 @@ for(const film of orderedScriptList){
   event.preventDefault();event.stopPropagation();if(!scriptsOpen)return;
   const index=screenplays.findIndex(item=>item.id===film.id);
   if(index!==scriptIndex)changeScript(index-scriptIndex);
-  setScriptList(false);allScriptsButton.focus({preventScroll:true});
+  // Keep every title visible until a genuine reading scroll, including after a selection.
+  const state=scriptStates[scriptIndex];state.readGestureUntil=0;state.panel.focus({preventScroll:true});
  });
  scriptListPanel.appendChild(button);
 }
 function setScriptList(open){
+ if(scriptStates[scriptIndex])scriptStates[scriptIndex].readGestureUntil=0;
  if(open){layoutThoughts();if(!document.body.classList.contains("script-list-exterior")&&!document.body.classList.contains("thoughts-exterior"))setThoughts(false);}
  document.body.classList.toggle("script-list-open",open);
  allScriptsButton.setAttribute("aria-expanded",String(open));
@@ -3646,7 +3661,7 @@ thoughtsButton.addEventListener("click",event=>{event.preventDefault();event.sto
 document.addEventListener("keydown",event=>{if(event.key!=="Escape")return;if(allScriptsButton.getAttribute("aria-expanded")==="true"){setScriptList(false);allScriptsButton.focus({preventScroll:true});}else if(thoughtsButton.getAttribute("aria-expanded")==="true"){setThoughts(false);thoughtsButton.focus({preventScroll:true});}});
 function showScript(index,focus=true){
  scriptIndex=(index+screenplays.length)%screenplays.length;
- const state=scriptStates[scriptIndex];scriptMemory.current=state.film.id;persistScripts();
+ const state=scriptStates[scriptIndex];state.readGestureUntil=0;scriptMemory.current=state.film.id;persistScripts();
  scriptTitle.textContent=state.film.title+" — "+state.film.writer;scriptTitle.href=state.film.wiki;updateScriptThought();
  scriptNext.title="Next: "+screenplays[(scriptIndex+1)%screenplays.length].title;
  for(const button of scriptListPanel.querySelectorAll("button")){if(button.dataset.scriptId===state.film.id)button.setAttribute("aria-current","true");else button.removeAttribute("aria-current");}
