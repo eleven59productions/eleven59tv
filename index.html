@@ -2171,14 +2171,14 @@ function reserveUnseenFilm(){
  return films.findIndex(f=>f.id===chosen.id);
 }
 let warmSlot=null,warmSecond=null,warmTimer=null,docWarmTimer=null,warmSerial=0;
-const docStandby=new Map();
+const docStandby=new Map(),docWarmFailures=new Map();
 function rotationFingerprint(state){return JSON.stringify([state?.seen||[],state?.last||null,state?.pending?.id||null]);}
 function discardSlot(slot){
  if(!slot)return;
  if(warmSlot===slot)warmSlot=null;
  if(warmSecond===slot)warmSecond=null;
  if(docStandby.get(slot.film?.id)===slot)docStandby.delete(slot.film.id);
- slot.cancelled=true;
+ slot.cancelled=true;clearTimeout(slot.warmDeadline);clearInterval(slot.warmProbe);
  try{slot.player?.destroy();}catch(e){}
  slot.frame?.remove();
 }
@@ -2216,41 +2216,67 @@ function wantedDocs(){
  const ids=[...new Set(planDocs(Math.max(docIds.length+1,limit)).map(choice=>choice.id).filter(id=>id!==active))].slice(0,limit);
  return ids.map(id=>docsFilms.find(f=>f.id===id));
 }
+function previousDocId(){
+ return activeProgram?.docs&&docsHistory.length?docsFilms[docsHistory.at(-1)]?.id:null;
+}
 function trimDocStandby(){
- const targets=wantedDocs(),keep=new Set(targets.map(f=>f.id));
+ const keep=new Set(wantedDocs().map(f=>f.id)),previous=previousDocId();
+ // Reuse the previous interview on Back, within the existing warm-player budget.
+ if(previous&&warmDepth()>1&&docStandby.has(previous))keep.add(previous);
  for(const [id,slot] of docStandby)if(!keep.has(id))discardSlot(slot);
 }
-function scheduleDocsPreload(){
- if(docWarmTimer||document.hidden||!warmDepth()||!window.YT?.Player)return;
+function scheduleDocsPreload(immediate=false){
+ if(document.hidden||!warmDepth()||!window.YT?.Player)return;
+ if(docWarmTimer){if(!immediate)return;clearTimeout(docWarmTimer);docWarmTimer=null;}
  const targets=wantedDocs();if(!targets.length)return;
  trimDocStandby();
- // Keep existing buffered players and warm the most likely selection first.
- if(targets.every(f=>docStandby.has(f.id)))return;
- if(warmDepth()===1&&warmSlot&&!warmSlot.buffered&&!activeProgram?.docs)return;
- docWarmTimer=setTimeout(()=>{
+ const warmable=f=>!docStandby.has(f.id)&&!(outgoingPlayer&&outgoingFrame?.dataset.docId===f.id)&&(docWarmFailures.get(f.id)||0)<Date.now();
+ if(!targets.some(warmable))return;
+ const start=()=>{
   docWarmTimer=null;
   if(document.hidden||!warmDepth()||!window.YT?.Player)return;
-  if(warmDepth()===1&&warmSlot&&!warmSlot.buffered&&!activeProgram?.docs)return;
-  const targets=wantedDocs();if(!targets.length)return;
-  trimDocStandby();
-  const next=targets.find(f=>!docStandby.has(f.id));if(!next)return;
-  if(outgoingPlayer&&outgoingFrame?.dataset.docId===next.id)return;
-  // Do not start a second background transfer until the first is buffered.
-  const earlier=targets.slice(0,targets.indexOf(next));
-  if(earlier.some(f=>!docStandby.get(f.id)?.buffered))return;
+  const targets=wantedDocs();trimDocStandby();
+  const next=targets.find(warmable);if(!next)return;
+  // Keep two transfers in flight only while watching Docs on fast connections.
+  // Stumble retains its existing priority when the viewer is in that mode.
+  const budget=activeProgram?.docs&&warmDepth()>1?2:1;
+  const loading=targets.filter(f=>docStandby.has(f.id)&&!docStandby.get(f.id).buffered).length;
+  if(loading>=budget)return;
   createWarmPlayer(next,null,null,slot=>docStandby.set(next.id,slot));
- },100);
+  if(loading+1<budget)scheduleDocsPreload();
+ };
+ if(immediate)start();else docWarmTimer=setTimeout(start,40);
+}
+function failDocStandby(slot){
+ if(!isStandby(slot))return;
+ docWarmFailures.set(slot.film.id,Date.now()+45000);
+ discardSlot(slot);scheduleDocsPreload(true);
 }
 function cacheDocOutgoing(frame,player){
  const film=docsFilms.find(f=>f.id===frame?.dataset.docId);
- if(!film||!player||!warmDepth()||!wantedDocs().some(f=>f.id===film.id))return false;
+ if(!film||!player||!warmDepth()||(!wantedDocs().some(f=>f.id===film.id)&&!(warmDepth()>1&&previousDocId()===film.id)))return false;
  const existing=docStandby.get(film.id);
  if(existing?.buffered)return false;
  if(existing)discardSlot(existing);
  frame.id="doc-cache-"+(++warmSerial);frame.classList.remove("outgoing-frame");frame.classList.add("preload-frame");frame.setAttribute("aria-hidden","true");frame.tabIndex=-1;
- try{player.mute();player.pauseVideo();player.seekTo(film.start,true);player.pauseVideo();}catch(e){return false;}
+ try{player.mute();player.pauseVideo();}catch(e){return false;}
  const slot={film,frame,player,ready:true,buffered:true,promoted:false,cancelled:false,generation:0,recycled:true};
  docStandby.set(film.id,slot);trimDocStandby();scheduleDocsPreload();return true;
+}
+function bufferDocStandby(slot,p){
+ if(!p||!isStandby(slot)||slot.buffered||slot.promoted)return;
+ try{
+  if(p.getPlayerState()!==1)return;
+  const at=p.getCurrentTime(),id=p.getVideoData().video_id;
+  if(id!==slot.film.id||!Number.isFinite(at))return;
+  if(Math.abs(at-slot.film.start)>2){
+   if(!slot.correctedStart){slot.correctedStart=true;p.seekTo(slot.film.start,true);}
+   return;
+  }
+  p.mute();p.pauseVideo();
+ }catch(error){return;}
+ clearTimeout(slot.warmDeadline);clearInterval(slot.warmProbe);slot.buffered=true;
+ scheduleDocsPreload(true);schedulePreload();
 }
 function createWarmPlayer(film,chosen,fingerprint,register){
  const frame=document.createElement("iframe");
@@ -2260,6 +2286,10 @@ function createWarmPlayer(film,chosen,fingerprint,register){
  document.getElementById("player").appendChild(frame);
  const slot={film,chosen,fingerprint,frame,player:null,ready:false,buffered:false,promoted:false,cancelled:false,generation:0};
  register(slot);
+ if(film.docs){
+  slot.warmDeadline=setTimeout(()=>{if(!slot.buffered&&!slot.promoted)failDocStandby(slot);},5500);
+  slot.warmProbe=setInterval(()=>{if(slot.ready)bufferDocStandby(slot,slot.player);},120);
+ }
  const isCurrent=p=>slot.promoted&&playerBindings.get(p)===playerGeneration&&documentaryPlayer===p;
  const configure=p=>{try{p.setVolume(75);disableCaptions(p);if(listenRequested&&!videoExplicitlyPaused)p.unMute();else p.mute();if(videoExplicitlyPaused)p.pauseVideo();else p.playVideo();}catch(e){}};
  try{slot.player=new YT.Player(frame,{events:{
@@ -2271,15 +2301,21 @@ function createWarmPlayer(film,chosen,fingerprint,register){
     if(e.data===1){try{if(p.getVideoData().video_id===film.id)confirmRotationPlayback(film.id);}catch(error){}}
     if(e.data===0&&!videoExplicitlyPaused)advanceAfterEnd(playerGeneration);
    }else if(isStandby(slot)&&e.data===1&&!slot.buffered){
-    slot.buffered=true;
-    try{p.mute();p.pauseVideo();p.seekTo(film.start,true);p.pauseVideo();}catch(error){}
+    // YouTube's start parameter has already sought and decoded a picture.
+    // For Docs, avoid seeking again to the same spot and invalidating its buffer.
+    if(film.docs){
+     bufferDocStandby(slot,p);
+    }else{
+     slot.buffered=true;
+     try{p.mute();p.pauseVideo();p.seekTo(film.start,true);p.pauseVideo();}catch(error){}
+    }
     schedulePreload();
    }
   },
-  onError(e){if(isCurrent(e.target)){rotationError=true;scheduleRotationUnlock();}else if(isStandby(slot)){if(warmSlot===slot)discardWarm();else discardSlot(slot);}},
+  onError(e){if(isCurrent(e.target)){rotationError=true;scheduleRotationUnlock();}else if(isStandby(slot)){if(film.docs)failDocStandby(slot);else if(warmSlot===slot)discardWarm();else discardSlot(slot);}},
   onApiChange(e){if(isCurrent(e.target))disableCaptions(e.target);},
-  onAutoplayBlocked(e){if(isCurrent(e.target)&&!videoExplicitlyPaused){try{e.target.mute();e.target.playVideo();}catch(error){}}}
- }});}catch(e){if(warmSlot===slot)discardWarm();else discardSlot(slot);}
+  onAutoplayBlocked(e){if((isCurrent(e.target)&&!videoExplicitlyPaused)||(film.docs&&isStandby(slot)&&!slot.retriedAutoplay)){slot.retriedAutoplay=true;try{e.target.mute();e.target.playVideo();}catch(error){}}}
+ }});}catch(e){if(film.docs)failDocStandby(slot);else if(warmSlot===slot)discardWarm();else discardSlot(slot);}
 }
 function promoteWarm(film){
  const slot=warmSlot;
@@ -2295,7 +2331,7 @@ function promoteDocs(film){
   slot.frame.classList.remove("outgoing-frame");
  }
  if(!slot||slot.film.start!==film.start||!slot.player){discardSlot(slot);return false;}
- docStandby.delete(film.id);return promotePreparedSlot(slot);
+ docStandby.delete(film.id);clearTimeout(slot.warmDeadline);clearInterval(slot.warmProbe);docWarmFailures.delete(film.id);return promotePreparedSlot(slot);
 }
 function promotePreparedSlot(slot){
  const film=slot.film;
@@ -2306,9 +2342,10 @@ function promotePreparedSlot(slot){
  // its existing onReady callback will configure and start it.
  if(slot.ready)try{
   slot.player.setVolume(75);disableCaptions(slot.player);
-  if(film.docs&&slot.buffered&&Math.abs(slot.player.getCurrentTime()-film.start)>.35)slot.player.seekTo(film.start,true);
+  if(film.docs&&slot.recycled&&Math.abs(slot.player.getCurrentTime()-film.start)>1.25)slot.player.seekTo(film.start,true);
   if(listenRequested)slot.player.unMute();else slot.player.mute();slot.player.playVideo();
  }catch(e){rotationError=true;}
+ if(film.docs)scheduleDocsPreload(true);
  schedulePreload();return true;
 }
 navigator.connection?.addEventListener?.("change",()=>{const depth=warmDepth();if(!depth){discardWarm();for(const slot of [...docStandby.values()])discardSlot(slot);}else if(depth===1){discardSlot(warmSecond);trimDocStandby();schedulePreload();}else schedulePreload();});
@@ -2331,11 +2368,13 @@ function scheduleRotationUnlock(){
  clearTimeout(rotationUnlockTimer);
  const generation=playerGeneration;
  // Ignore repeated taps during loading and allow recovery if the provider never reports playback.
- const delay=rotationReady?(activeProgram?.docs&&outgoingFrame?36:0):rotationError?0:Math.max(0,1800-(performance.now()-rotationStartedAt));
+ const docs=Boolean(activeProgram?.docs);
+ const delay=rotationReady?(docs&&outgoingFrame?36:0):rotationError?0:Math.max(0,(docs?4500:1800)-(performance.now()-rotationStartedAt));
  rotationUnlockTimer=setTimeout(()=>{
   if(generation!==playerGeneration)return;
   rotationBusy=false;diceButton.disabled=false;docsButton.disabled=false;updateBack();diceButton.removeAttribute("aria-busy");
-  if(pendingDocs){pendingDocs--;if(rotationReady&&activeProgram?.docs&&outgoingFrame)clearOutgoingFrame();openDocs();return;}
+  if(docs&&rotationError&&outgoingFrame)clearOutgoingFrame();
+  if(pendingDocs){pendingDocs--;if(rotationReady&&docs&&outgoingFrame)clearOutgoingFrame();openDocs();return;}
   if(pendingWatch){pendingWatch=false;toggleWatch();return;}
   if(pendingRegularReturn){pendingRegularReturn=false;nextFilm();return;}
   if(pendingMood!==null){const request=pendingMood;pendingMood=null;playMood(request);return;}
@@ -2433,8 +2472,9 @@ function showNextFilm(index){
 function renderActiveFilm(film){
  ++playerGeneration;videoExplicitlyPaused=false;resetNeverEndClock();vimeoPlaying=false;
  rotationError=false;lastLoopAt=0;filmTitle.textContent=film.title;filmTitle.href=film.link;documentary.title=film.title;updateViewingAvailability(film);
- // newFrame retains the previous player until the incoming video is playing.
- if(film.docs){if(!promoteDocs(film))mountYouTube(film);return;}
+ // Docs uses the same retained-frame handoff as Stumble, including in-flight
+ // player promotion. Give its following selection a head start immediately.
+ if(film.docs){if(!promoteDocs(film))mountYouTube(film);scheduleDocsPreload(true);return;}
  if(!film.kind&&promoteWarm(film))return;
  discardWarm();
  if(film.provider==="vimeo")mountVimeo(film);else mountYouTube(film);
@@ -2488,6 +2528,7 @@ setInterval(()=>{
   if(activeFilm()?.provider==="vimeo")playing=vimeoPlaying;
   else if(documentaryPlayer)playing=documentaryPlayer.getPlayerState()===1&&documentaryPlayer.getVideoData().video_id===activeFilm()?.id;
  }catch(e){}
+ if(playing&&activeProgram?.docs&&!rotationReady)confirmRotationPlayback(activeProgram.id);
  if(playing&&documentaryPlayer)try{lastKnownPosition=documentaryPlayer.getCurrentTime();lastKnownDuration=documentaryPlayer.getDuration();if(backFloorPending&&lastKnownDuration>0){backFloorPending=false;const floor=resumePoint(lastKnownPosition,lastKnownDuration);if(floor>lastKnownPosition)documentaryPlayer.seekTo(floor,true);}}catch(e){}
  tickNeverEnd(performance.now(),playing);
 },100);
@@ -2549,8 +2590,8 @@ function playDoc(index){
  }finally{scheduleRotationUnlock();updateBack();}
 }
 function openDocs(){
- // Queue at most two further deliberate taps, never tear down a player mid-handoff.
- if(rotationBusy||currentFilm<0){pendingDocs=Math.min(2,pendingDocs+1);return;}
+ // At most one pending tap, so rapid taps do not skip several interviews.
+ if(rotationBusy||currentFilm<0){pendingDocs=1;return;}
  if(!activeProgram?.docs){
   if(watchToEnd)setWatchMode(false);
   suspendedStumble=captureViewingPosition();
@@ -2565,6 +2606,8 @@ function resumeStumble(){
  lockRotation();suspendedStumble=null;restoreStumble(entry);
 }
 docsButton.addEventListener("click",openDocs);
+docsButton.addEventListener("pointerenter",()=>scheduleDocsPreload(true));
+docsButton.addEventListener("focus",()=>scheduleDocsPreload(true));
 diceButton.addEventListener("click",()=>{
  if(rotationBusy)return;
  if(activeProgram?.docs){resumeStumble();return;}
@@ -2892,7 +2935,7 @@ function initYouTube(){
  }}}});
  playerBindings.set(documentaryPlayer,generation);
 };
-window.onYouTubeIframeAPIReady=()=>{initYouTube();if(rotationReady)schedulePreload();else if(warmDepth()>1)scheduleDocsPreload();};
+window.onYouTubeIframeAPIReady=()=>{initYouTube();if(warmDepth()>1||rotationReady)scheduleDocsPreload(true);if(rotationReady)schedulePreload();};
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!rotationBusy)schedulePreload();});
 const youtubeApi=document.createElement("script");
 youtubeApi.src="https://www.youtube.com/iframe_api";
