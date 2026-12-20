@@ -477,7 +477,7 @@ body.watch-selected .links #dice{opacity:.35!important;color:#fff!important}
  #script-thought-text{font:400 clamp(13px,1.25vw,16px)/1.65 Georgia,'Times New Roman',serif;letter-spacing:.005em;color:#fff;margin:0;transition:opacity .35s ease;overflow-wrap:break-word;max-width:100%}
  #script-thought-text.changing{opacity:0}
  body.scripts-selected.thoughts-exterior #player{overflow:visible}
- body.scripts-selected.thoughts-exterior #script-thought-panel{left:auto;right:calc(100% + 22px);width:218px;padding:0;background:transparent}
+ body.scripts-selected.thoughts-exterior #script-thought-panel{left:auto;right:calc(100% + 18px);width:var(--thought-space,218px);padding:0;background:transparent}
  @media(max-width:520px){body.scripts-selected #script-title{max-width:calc(100% - 100px);font-size:9px}#script-thoughts,#script-next{font-size:9px}#script-thought-panel{width:88%;padding:12px;align-items:center}#script-thought-text{font-size:12px;line-height:1.45}}
  @media(prefers-reduced-motion:reduce){#script-thought-panel,#script-thought-text{transition:none;transform:none}}
  #script-next{display:none;position:absolute;right:0;top:50%;transform:translateY(-50%);color:#fff!important;border:0;background:none;padding:0;font:inherit;white-space:nowrap;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
@@ -3164,7 +3164,8 @@ function prepareScript(state){
 const thoughtsButton=document.getElementById("script-thoughts"),thoughtPanel=document.getElementById("script-thought-panel"),thoughtText=document.getElementById("script-thought-text");
 let thoughtTimer=0;
 function layoutThoughts(){
- const exterior=coin.getBoundingClientRect().left>=255;
+ const left=coin.getBoundingClientRect().left,exterior=left>=184;
+ coin.style.setProperty("--thought-space",Math.min(218,Math.max(150,left-30))+"px");
  document.body.classList.toggle("thoughts-exterior",scriptsOpen&&exterior);
 }
 new ResizeObserver(layoutThoughts).observe(coin);
