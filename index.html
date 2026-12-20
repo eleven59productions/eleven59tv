@@ -2181,7 +2181,8 @@ function presentDecodedSlot(slot){
  if(slot.film.provider!=="vimeo"){
   try{const player=slot.player;if(player.getVideoData().video_id!==slot.film.id||Math.abs(player.getCurrentTime()-slot.film.start)>2.5)return;}catch(e){return;}
  }
- revealIncomingFrame();
+ if(outgoingFrame)clearOutgoingFrame();
+ commitFilmMetadata();visualReadyGeneration=playerGeneration;scheduleRotationUnlock();
 }
 const audioAuthorizedPlayers=new WeakSet();
 let audioHandoffBackup=null,soundFallbackSwap=false,ytRecovery=null;
@@ -2347,13 +2348,14 @@ function readRotationState(){
  return rotationMemory;
 }
 function writeRotationState(state){rotationMemory=state;if(!rotationStorageFailed)try{localStorage.setItem(rotationKey,JSON.stringify(state));}catch(e){rotationStorageFailed=true;}}
-function drawUnseenFilm(state,ids,random=Math.random){
+function drawUnseenFilm(state,ids,random=Math.random,excluded=null){
  const known=new Set(ids),seen=new Set(Array.isArray(state?.seen)?state.seen.filter(id=>known.has(id)):[]);
  if(known.has(state?.pending?.id))seen.add(state.pending.id);
  let pool=ids.filter(id=>!seen.has(id));
  const last=state?.pending?.id??state?.last;
  if(!pool.length){seen.clear();pool=ids.slice();if(pool.length>1)pool=pool.filter(id=>id!==last);}
  if(!pool.length)throw Error("No films available");
+ if(excluded){pool=pool.filter(id=>!excluded.has(id));if(!pool.length)return null;}
  const id=pool[Math.floor(random()*pool.length)];seen.add(id);
  return {id,state:{seen:[...seen],last:id}};
 }
@@ -2390,81 +2392,94 @@ function reserveDocSelection(){
 function reserveUnseenFilm(){
  const state=readRotationState();
  // Commit a warmed candidate only if the shared rotation state is unchanged.
- const chosen=warmSlot&&warmSlot.fingerprint===rotationFingerprint(state)?warmSlot.chosen:drawUnseenFilm(state,rotationIds);
+ const next=warmQueue[0];const chosen=next&&next.fingerprint===rotationFingerprint(state)?next.chosen:drawUnseenFilm(state,rotationIds);
  writeRotationState(chosen.state);
  return films.findIndex(f=>f.id===chosen.id);
 }
-let warmSlot=null,warmSecond=null,warmTimer=null,docWarmTimer=null,warmSerial=0;
+// Five-choice sequential runway, preserving the persistent no-repeat draw for each slot.
+const warmQueue=[],WARM_LOOKAHEAD=5;
+let warmTimer=null,docWarmTimer=null,warmSerial=0;
 const docStandby=new Map(),docWarmFailures=new Map();
 function rotationFingerprint(state){return JSON.stringify([state?.seen||[],state?.last||null,state?.pending?.id||null]);}
 function discardSlot(slot){
  if(!slot)return;
- if(warmSlot===slot)warmSlot=null;
- if(warmSecond===slot)warmSecond=null;
+ const index=warmQueue.indexOf(slot);if(index>=0)warmQueue.splice(index,1);
  if(docStandby.get(slot.film?.id)===slot)docStandby.delete(slot.film.id);
- slot.cancelled=true;clearTimeout(slot.warmDeadline);clearTimeout(slot.warmNext);clearInterval(slot.warmProbe);
+ slot.cancelled=true;clearTimeout(slot.warmDeadline);clearTimeout(slot.warmNext);clearTimeout(slot.pressTimer);clearInterval(slot.warmProbe);
  try{Promise.resolve(slot.player?.destroy()).catch(()=>{});}catch(e){}
  slot.frame?.remove();
 }
-function discardWarm(){discardSlot(warmSlot);discardSlot(warmSecond);}
+function trimRegularStandby(limit){for(const slot of warmQueue.slice(Math.max(0,limit)))discardSlot(slot);}
+function discardWarm(){trimRegularStandby(0);}
 let mobileWarmCooldown=0,warmRetryAfter=0,warmRetryTimer=null;
 function mobilePlayback(){return matchMedia("(pointer:coarse)").matches||matchMedia("(max-width:700px)").matches;}
 function warmDepth(){
  const c=navigator.connection;
  if(c?.saveData||c?.effectiveType==="slow-2g"||c?.effectiveType==="2g")return 0;
- if(c&&(c.effectiveType!=="4g"||c.downlink<5||c.rtt>180))return 1;
- if(navigator.deviceMemory&&navigator.deviceMemory<4)return 1;
- if(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<4)return 1;
- if(mobilePlayback()&&performance.now()<mobileWarmCooldown)return 1;
- return 2;
+ if(c?.effectiveType==="3g"||(Number.isFinite(c?.downlink)&&c.downlink<2))return 2;
+ if((Number.isFinite(c?.downlink)&&c.downlink<5)||(Number.isFinite(c?.rtt)&&c.rtt>180))return 3;
+ if(navigator.deviceMemory&&navigator.deviceMemory<4)return 2;
+ if(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<4)return 3;
+ if(mobilePlayback()&&performance.now()<mobileWarmCooldown)return 3;
+ return WARM_LOOKAHEAD;
 }
-function isStandby(slot){return warmSlot===slot||warmSecond===slot||docStandby.get(slot.film?.id)===slot;}
-function mobileWarmInFlight(){return [warmSlot,warmSecond,...docStandby.values()].some(slot=>slot&&!slot.buffered&&!slot.cancelled);}
+function isStandby(slot){return warmQueue.includes(slot)||docStandby.get(slot.film?.id)===slot;}
+function regularWarmInFlight(){return warmQueue.filter(slot=>!slot.buffered&&!slot.cancelled).length;}
+function mobileWarmInFlight(){return [...warmQueue,...docStandby.values()].some(slot=>slot&&!slot.buffered&&!slot.cancelled);}
 function failRegularStandby(slot){
  if(!isStandby(slot))return;
- const wasFirst=warmSlot===slot;
- discardSlot(slot);if(wasFirst)discardSlot(warmSecond);
+ const index=warmQueue.indexOf(slot);
+ // Subsequent choices were planned from this slot's unconsumed draw; discard that tail.
+ if(index>=0)trimRegularStandby(index);else discardSlot(slot);
  if(mobilePlayback())mobileWarmCooldown=performance.now()+45000;
- warmRetryAfter=performance.now()+1500;
- clearTimeout(warmRetryTimer);warmRetryTimer=setTimeout(()=>{warmRetryTimer=null;schedulePreload();},1500);
+ warmRetryAfter=performance.now()+1000;
+ clearTimeout(warmRetryTimer);warmRetryTimer=setTimeout(()=>{warmRetryTimer=null;schedulePreload();},1000);
  scheduleDocsPreload(true);
 }
 function noteWarmCompletion(slot){
- if(mobilePlayback()&&performance.now()-slot.createdAt>5000)mobileWarmCooldown=performance.now()+45000;
+ if(mobilePlayback()&&performance.now()-slot.createdAt>5500){
+  mobileWarmCooldown=performance.now()+45000;
+  trimRegularStandby(activeProgram?.docs?1:warmDepth());trimDocStandby();
+ }
 }
 function schedulePreload(){
  if(document.hidden||!warmDepth()||scriptsOpen)return;
+ if(!activeProgram&&warmQueue[0]&&warmQueue[0].fingerprint!==rotationFingerprint(readRotationState()))discardWarm();
  if(mobilePlayback()){
-  // One transfer at a time: prime Stumble, then Unscripted, then a second
-  // selection in the active feed. The standby frame stays decoded and ready.
+  // Only one background decoder is warming at a time on phones. Ready frames
+  // are paused, so a five-video runway doesn't run five media streams.
   if(mobileWarmInFlight()||warmTimer||docWarmTimer)return;
-  if(activeProgram?.docs){scheduleDocsPreload(true);return;}
+  if(activeProgram?.docs){trimDocStandby();scheduleDocsPreload(true);return;}
   if(activeProgram||moodOpen||exclusiveOpen)return;
-  if(!warmSlot&&performance.now()>=warmRetryAfter){startPreload();return;}
-  const pendingDoc=wantedDocs().some(f=>!docStandby.has(f.id)&&(docWarmFailures.get(f.id)||0)<Date.now());
+  if(!warmQueue.length&&performance.now()>=warmRetryAfter){startPreload();return;}
+  const pendingDoc=wantedDocs().some(f=>!docStandby.has(f.id)&&!(outgoingPlayer&&outgoingFrame?.dataset.docId===f.id)&&(docWarmFailures.get(f.id)||0)<Date.now());
   if(pendingDoc){scheduleDocsPreload(true);return;}
-  if(warmDepth()>1&&!warmSecond&&warmSlot?.buffered&&performance.now()>=warmRetryAfter)startPreload();
+  if(warmQueue.length<warmDepth()&&performance.now()>=warmRetryAfter)startPreload();
   return;
  }
- const canWarmRegular=!warmTimer&&!activeProgram&&!moodOpen&&!exclusiveOpen&&(!warmSlot||(warmDepth()>1&&!warmSecond&&warmSlot.buffered));
+ const canWarmRegular=!warmTimer&&!activeProgram&&!moodOpen&&!exclusiveOpen&&warmQueue.length<warmDepth()&&regularWarmInFlight()<2&&performance.now()>=warmRetryAfter;
  if(canWarmRegular)warmTimer=setTimeout(()=>{warmTimer=null;startPreload();},0);
  scheduleDocsPreload();
 }
 function startPreload(){
  if(activeProgram||moodOpen||exclusiveOpen||document.hidden||!window.YT?.Player||!warmDepth()||performance.now()<warmRetryAfter)return;
- const actual=readRotationState();
- if(warmSlot&&warmSlot.fingerprint!==rotationFingerprint(actual))discardWarm();
- const second=Boolean(warmSlot);
- if(second&&(warmDepth()<2||warmSecond||!warmSlot.buffered))return;
- const state=second?warmSlot.chosen.state:actual,chosen=drawUnseenFilm(state,rotationIds),film=films.find(f=>f.id===chosen.id);
- if(!film||(second&&chosen.id===warmSlot.film.id))return;
- createWarmPlayer(film,chosen,rotationFingerprint(state),slot=>{if(second)warmSecond=slot;else warmSlot=slot;});
+ const actual=readRotationState(),first=warmQueue[0];
+ if(first&&first.fingerprint!==rotationFingerprint(actual))discardWarm();
+ if(warmQueue.length>=warmDepth()||regularWarmInFlight()>=(mobilePlayback()?1:2))return;
+ const state=warmQueue.at(-1)?.chosen.state??actual;
+ // At a shuffled-bag boundary, keep already-planned clips out of the next draw.
+ const chosen=drawUnseenFilm(state,rotationIds,Math.random,new Set(warmQueue.map(slot=>slot.film.id)));
+ if(!chosen)return;
+ const film=films.find(f=>f.id===chosen.id);if(!film)return;
+ createWarmPlayer(film,chosen,rotationFingerprint(state),slot=>warmQueue.push(slot));
+ if(!mobilePlayback())schedulePreload();
 }
 function wantedDocs(){
  if(moodOpen||exclusiveOpen||(activeProgram&&!activeProgram.docs))return [];
  const active=activeProgram?.docs?activeProgram.id:null,depth=warmDepth();
- // On high-capacity connections, Docs can keep three future selections warm.
- const limit=Math.min(mobilePlayback()?(active?depth:Math.min(1,depth)):(depth===2&&active?3:depth),docsFilms.length-(active?1:0));
+ // Warm five upcoming selections in the selected feed plus the first choice
+ // in the alternate feed. Keep slower connections within their reduced budget.
+ const limit=Math.min(active?depth:Math.min(1,depth),docsFilms.length-(active?1:0));
  if(!limit)return [];
  const ids=[...new Set(planDocs(Math.max(docIds.length+1,limit)).map(choice=>choice.id).filter(id=>id!==active))].slice(0,limit);
  return ids.map(id=>docsFilms.find(f=>f.id===id));
@@ -2475,7 +2490,7 @@ function previousDocId(){
 function trimDocStandby(){
  const keep=new Set(wantedDocs().map(f=>f.id)),previous=previousDocId();
  // Reuse the previous interview on Back, within the existing warm-player budget.
- if(previous&&!mobilePlayback()&&warmDepth()>1&&docStandby.has(previous))keep.add(previous);
+ if(previous&&!mobilePlayback()&&warmDepth()>1&&docStandby.has(previous)&&keep.size<warmDepth()+1)keep.add(previous);
  for(const [id,slot] of docStandby)if(!keep.has(id))discardSlot(slot);
 }
 function scheduleDocsPreload(immediate=false){
@@ -2493,7 +2508,7 @@ function scheduleDocsPreload(immediate=false){
   // Keep two transfers in flight only while watching Docs on fast connections.
   // Stumble retains its existing priority when the viewer is in that mode.
   const budget=!mobilePlayback()&&activeProgram?.docs&&warmDepth()>1?2:1;
-  const loading=targets.filter(f=>docStandby.has(f.id)&&!docStandby.get(f.id).buffered&&performance.now()-docStandby.get(f.id).createdAt<5500).length;
+  const loading=targets.filter(f=>docStandby.has(f.id)&&!docStandby.get(f.id).buffered).length;
   if(loading>=budget)return;
   createWarmPlayer(next,null,null,slot=>docStandby.set(next.id,slot));
   if(loading+1<budget)scheduleDocsPreload();
@@ -2601,9 +2616,9 @@ function createWarmVimeo(film,chosen,fingerprint,register){
  attach();
 }
 function promoteWarm(film){
- const slot=warmSlot;
+ const slot=warmQueue[0];
  if(!slot||slot.film.id!==film.id||!slot.player){discardWarm();return false;}
- warmSlot=warmSecond;warmSecond=null;return promotePreparedSlot(slot);
+ warmQueue.shift();clearTimeout(slot.pressTimer);return promotePreparedSlot(slot);
 }
 function promoteDocs(film){
  let slot=docStandby.get(film.id);
@@ -2614,7 +2629,7 @@ function promoteDocs(film){
   slot.frame.classList.remove("outgoing-frame");
  }
  if(!slot||slot.film.start!==film.start||!slot.player){discardSlot(slot);return false;}
- docStandby.delete(film.id);clearTimeout(slot.warmDeadline);clearTimeout(slot.warmNext);clearInterval(slot.warmProbe);docWarmFailures.delete(film.id);return promotePreparedSlot(slot);
+ docStandby.delete(film.id);clearTimeout(slot.warmDeadline);clearTimeout(slot.warmNext);clearTimeout(slot.pressTimer);clearInterval(slot.warmProbe);docWarmFailures.delete(film.id);return promotePreparedSlot(slot);
 }
 function promotePreparedSlot(slot){
  const film=slot.film;
@@ -2638,7 +2653,7 @@ function promotePreparedSlot(slot){
  if(film.docs&&!mobilePlayback())scheduleDocsPreload(true);
  if(!mobilePlayback()||slot.buffered)schedulePreload();return true;
 }
-navigator.connection?.addEventListener?.("change",()=>{const depth=warmDepth();if(!depth){discardWarm();for(const slot of [...docStandby.values()])discardSlot(slot);}else if(depth===1){discardSlot(warmSecond);trimDocStandby();schedulePreload();}else schedulePreload();});
+navigator.connection?.addEventListener?.("change",()=>{const depth=warmDepth();trimRegularStandby(activeProgram?.docs?Math.min(1,depth):depth);trimDocStandby();schedulePreload();});
 function selectNextFilm(){
  if(navigator.locks?.request)return navigator.locks.request(rotationKey,reserveUnseenFilm);
  return Promise.resolve().then(reserveUnseenFilm);
@@ -2767,7 +2782,7 @@ let pendingFilmMetadata=null;
 function commitFilmMetadata(){if(!pendingFilmMetadata)return;const film=pendingFilmMetadata;pendingFilmMetadata=null;filmTitle.textContent=film.title;filmTitle.href=film.link;updateViewingAvailability(film);}
 function stageFilmMetadata(film){pendingFilmMetadata=film;if(!outgoingFrame&&!documentaryPlayer&&!vimeoPlayer)commitFilmMetadata();}
 function showNextFilm(index){
- activeProgram=null;setViewingMode(false);currentFilm=index;viewKey=++playbackSerial;backFloorPending=false;viewStart=films[index].start;lastKnownPosition=viewStart;lastKnownDuration=0;programButtons.forEach(b=>b.setAttribute("aria-pressed","false"));renderActiveFilm(films[index]);
+ activeProgram=null;setViewingMode(false);trimDocStandby();currentFilm=index;viewKey=++playbackSerial;backFloorPending=false;viewStart=films[index].start;lastKnownPosition=viewStart;lastKnownDuration=0;programButtons.forEach(b=>b.setAttribute("aria-pressed","false"));renderActiveFilm(films[index]);
 }
 function reuseIOSAudioPlayer(film){
  if(!mobileAudio||!soundWanted()||!documentaryPlayer||film.provider==="vimeo"||film.kind||film.mood!==undefined)return false;
@@ -2780,7 +2795,7 @@ function reuseIOSAudioPlayer(film){
  let slot=null;
  if(film.docs){
   slot=docStandby.get(film.id)||null;if(slot)docStandby.delete(film.id);
- }else if(warmSlot?.film.id===film.id){slot=warmSlot;warmSlot=warmSecond;warmSecond=null;}
+ }else if(warmQueue[0]?.film.id===film.id){slot=warmQueue.shift();}
  else discardWarm();
  if(outgoingFrame)clearOutgoingFrame();
  programSeekPending=false;autoplayRetryUsed=false;rotationReady=false;rotationError=false;audioHandoffBackup=null;
@@ -2789,13 +2804,12 @@ function reuseIOSAudioPlayer(film){
  if(film.docs)frame.dataset.docId=film.id;else delete frame.dataset.docId;
  let predecoded=false;
  if(slot){
-  clearTimeout(slot.warmDeadline);clearTimeout(slot.warmNext);clearInterval(slot.warmProbe);
+  clearTimeout(slot.warmDeadline);clearTimeout(slot.warmNext);clearTimeout(slot.pressTimer);clearInterval(slot.warmProbe);
   try{predecoded=slot.ready&&slot.buffered&&slot.frame?.isConnected&&slot.player?.getVideoData()?.video_id===film.id&&Math.abs(slot.player.getCurrentTime()-film.start)<=2.5;}catch(e){}
   if(predecoded){
    slot.cancelled=true;slot.frame.id="outgoing-documentary";slot.frame.classList.remove("preload-frame");slot.frame.classList.add("outgoing-frame");
    slot.frame.setAttribute("aria-hidden","true");slot.frame.tabIndex=-1;delete slot.frame.dataset.docId;delete slot.frame.dataset.viewKey;
    outgoingFrame=slot.frame;outgoingPlayer=slot.player;outgoingVimeo=null;outgoingKey=0;
-   try{slot.player.mute();slot.player.pauseVideo();}catch(e){}
    const serial=++transitionSerial;clearTimeout(transitionTimer);
    transitionTimer=setTimeout(()=>{if(serial===transitionSerial){clearOutgoingFrame();commitFilmMetadata();}},8000);
   }else discardSlot(slot);
@@ -2808,7 +2822,7 @@ function reuseIOSAudioPlayer(film){
   if(predecoded)clearOutgoingFrame();
   return false;
  }
- if(predecoded){commitFilmMetadata();visualReadyGeneration=playerGeneration;scheduleRotationUnlock();}
+ if(predecoded){try{slot.player.mute();slot.player.playVideo();}catch(e){}commitFilmMetadata();visualReadyGeneration=playerGeneration;scheduleRotationUnlock();}
  // The regular and Unscripted runway is replenished immediately, but no second video
  // ever competes for the sound session.
  schedulePreload();return true;
@@ -2905,7 +2919,7 @@ async function nextFilm(fromGesture=false){
  lockRotation();
  try{
   if(!activeProgram&&forwardHistory.length){saveViewingPosition();restoreStumble(forwardHistory.pop());return;}
-  const index=(fromGesture&&listenRequested)?reserveUnseenFilm():await selectNextFilm();saveViewingPosition();showNextFilm(index);
+  const index=(fromGesture||warmQueue[0]?.buffered)?reserveUnseenFilm():await selectNextFilm();saveViewingPosition();showNextFilm(index);
  }
  catch(e){rotationError=true;console.error("Film selection failed",e);}
  finally{scheduleRotationUnlock();}
@@ -2921,7 +2935,7 @@ function goBack(){
 }
 function restoreStumble(entry){
  const film=films[entry.index];
- activeProgram=null;setViewingMode(false);currentFilm=entry.index;viewKey=entry.key;if(mobilePlayback())trimDocStandby();
+ activeProgram=null;setViewingMode(false);currentFilm=entry.index;viewKey=entry.key;trimDocStandby();
  const target=resumePoint(entry.position,entry.duration);
  viewStart=target;lastKnownPosition=target;lastKnownDuration=entry.duration;backFloorPending=!entry.duration;
  videoExplicitlyPaused=scriptsOpen;resetNeverEndClock();vimeoPlaying=false;rotationError=false;
@@ -2960,7 +2974,7 @@ function openDocs(){
  // Keep the latest direct channel selection, never build up a click backlog.
  if(rotationBusy||currentFilm<0){pendingMobileAction="docs";pendingDocs=0;return;}
  if(!activeProgram?.docs){
-  if(mobilePlayback()){discardSlot(warmSecond);if(warmSlot&&!warmSlot.buffered)discardSlot(warmSlot);}
+  trimRegularStandby(1);if(warmQueue[0]&&!warmQueue[0].buffered)discardSlot(warmQueue[0]);
   if(watchToEnd)setWatchMode(false);
   suspendedStumble=captureViewingPosition();
  }
@@ -2987,8 +3001,24 @@ function stumbleClick(event){
  setViewingMode(false);nextFilm(Boolean(event?.isTrusted));
 }
 diceButton.addEventListener("click",stumbleClick);
-diceButton.addEventListener("pointerdown",()=>{if(!scriptsOpen&&!activeProgram&&!warmSlot)schedulePreload();},{passive:true});
-docsButton.addEventListener("pointerdown",()=>scheduleDocsPreload(true),{passive:true});
+function primeStandbyOnPress(slot){
+ // The pointer-down starts decode before the click changes the channel.
+ // Do not compete with the persistent iOS audible player during a gesture.
+ if(!slot?.ready||!slot.buffered||slot.recycled||slot.cancelled||scriptsOpen||(mobileAudio&&soundWanted()))return;
+ clearTimeout(slot.pressTimer);
+ try{
+  if(slot.film.provider==="vimeo"){slot.player.setMuted(true).catch(()=>{});slot.player.play().catch(()=>{});}
+  else{slot.player.mute();slot.player.playVideo();}
+  slot.pressPrimed=true;
+  slot.pressTimer=setTimeout(()=>{
+   if(!isStandby(slot)||slot.promoted)return;
+   slot.pressPrimed=false;
+   try{if(slot.film.provider==="vimeo")slot.player.pause().catch(()=>{});else slot.player.pauseVideo();}catch(e){}
+  },220);
+ }catch(e){}
+}
+diceButton.addEventListener("pointerdown",()=>{if(!scriptsOpen&&!activeProgram){primeStandbyOnPress(warmQueue[0]);if(!warmQueue.length)schedulePreload();}},{passive:true});
+docsButton.addEventListener("pointerdown",()=>{const next=wantedDocs()[0];if(next)primeStandbyOnPress(docStandby.get(next.id));scheduleDocsPreload(true);},{passive:true});
 const originalButton=document.getElementById("original-programming"),channelList=document.getElementById("channel-list"),channelActions=document.getElementById("channel-actions");
 const moods=[
  {id:"E6eyrmYRk1w",title:"Gulliver's Travels (1939)",next:"The Adventures of Popeye"},
