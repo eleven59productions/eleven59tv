@@ -2290,9 +2290,11 @@ function armYTRecovery(p){
   try{
    const playing=p.getPlayerState();
    if(playing===1){
+    if(p.getVideoData()?.video_id!==activeFilm()?.id)return;
     youtubePlaying(p);
     if(!soundWanted()||typeof p.isMuted!=="function"||!p.isMuted()){state.done=true;return;}
-    if(state.phase==="initial"){state.phase="audible-retry";p.unMute();p.playVideo();}
+    if(delay>=500&&recoverWithAuthorizedPlayer(p))return;
+    if(state.phase!=="muted-final"){state.phase="audible-retry";p.unMute();p.playVideo();}
     return;
    }
    if(![-1,2,5].includes(playing))return;
@@ -2555,7 +2557,7 @@ function createWarmPlayer(film,chosen,fingerprint,register){
    if(isCurrent(p)){
     if(e.data!==1)neverEndLastTick=null;
     if(e.data===1)youtubePlaying(p);
-    if(e.data===0&&!videoExplicitlyPaused)advanceAfterEnd(playerGeneration);
+    if(e.data===0&&!videoExplicitlyPaused){try{if(p.getVideoData().video_id===activeFilm()?.id)advanceAfterEnd(playerGeneration);}catch(e2){}}
    }else if(isStandby(slot)&&e.data===1&&!slot.buffered){
     // YouTube's start parameter has already sought and decoded a picture.
     // For Docs, avoid seeking again to the same spot and invalidating its buffer.
@@ -2767,9 +2769,54 @@ function stageFilmMetadata(film){pendingFilmMetadata=film;if(!outgoingFrame&&!do
 function showNextFilm(index){
  activeProgram=null;setViewingMode(false);currentFilm=index;viewKey=++playbackSerial;backFloorPending=false;viewStart=films[index].start;lastKnownPosition=viewStart;lastKnownDuration=0;programButtons.forEach(b=>b.setAttribute("aria-pressed","false"));renderActiveFilm(films[index]);
 }
+function reuseIOSAudioPlayer(film){
+ if(!mobileAudio||!soundWanted()||!documentaryPlayer||film.provider==="vimeo"||film.kind||film.mood!==undefined)return false;
+ const p=documentaryPlayer,frame=documentary;
+ if(typeof p.loadVideoById!=="function"||!frame?.isConnected)return false;
+ let authorized=audioAuthorizedPlayers.has(p);
+ try{authorized=authorized||!p.isMuted();}catch(e){}
+ if(!authorized)return false;
+ // Take the next prepared picture out of the standby queue without starting a second audio player.
+ let slot=null;
+ if(film.docs){
+  slot=docStandby.get(film.id)||null;if(slot)docStandby.delete(film.id);
+ }else if(warmSlot?.film.id===film.id){slot=warmSlot;warmSlot=warmSecond;warmSecond=null;}
+ else discardWarm();
+ if(outgoingFrame)clearOutgoingFrame();
+ programSeekPending=false;autoplayRetryUsed=false;rotationReady=false;rotationError=false;audioHandoffBackup=null;
+ playerBindings.set(p,playerGeneration);
+ frame.title=film.title;frame.dataset.viewKey=String(viewKey);
+ if(film.docs)frame.dataset.docId=film.id;else delete frame.dataset.docId;
+ let predecoded=false;
+ if(slot){
+  clearTimeout(slot.warmDeadline);clearTimeout(slot.warmNext);clearInterval(slot.warmProbe);
+  try{predecoded=slot.ready&&slot.buffered&&slot.frame?.isConnected&&slot.player?.getVideoData()?.video_id===film.id&&Math.abs(slot.player.getCurrentTime()-film.start)<=2.5;}catch(e){}
+  if(predecoded){
+   slot.cancelled=true;slot.frame.id="outgoing-documentary";slot.frame.classList.remove("preload-frame");slot.frame.classList.add("outgoing-frame");
+   slot.frame.setAttribute("aria-hidden","true");slot.frame.tabIndex=-1;delete slot.frame.dataset.docId;delete slot.frame.dataset.viewKey;
+   outgoingFrame=slot.frame;outgoingPlayer=slot.player;outgoingVimeo=null;outgoingKey=0;
+   try{slot.player.mute();slot.player.pauseVideo();}catch(e){}
+   const serial=++transitionSerial;clearTimeout(transitionTimer);
+   transitionTimer=setTimeout(()=>{if(serial===transitionSerial){clearOutgoingFrame();commitFilmMetadata();}},8000);
+  }else discardSlot(slot);
+ }
+ try{
+  p.setVolume(75);p.unMute();
+  p.loadVideoById({videoId:film.id,startSeconds:film.start});
+  p.playVideo();armYTRecovery(p);
+ }catch(e){
+  if(predecoded)clearOutgoingFrame();
+  return false;
+ }
+ if(predecoded){commitFilmMetadata();visualReadyGeneration=playerGeneration;scheduleRotationUnlock();}
+ // The regular and Unscripted runway is replenished immediately, but no second video
+ // ever competes for the sound session.
+ schedulePreload();return true;
+}
 function renderActiveFilm(film){
  ++playerGeneration;videoExplicitlyPaused=scriptsOpen;resetNeverEndClock();vimeoPlaying=false;
  rotationError=false;lastLoopAt=0;stageFilmMetadata(film);
+ if(reuseIOSAudioPlayer(film))return;
  // Docs uses the same retained-frame handoff as Stumble, including in-flight
  // player promotion. Give its following selection a head start immediately.
  if(film.docs){if(!promoteDocs(film))mountYouTube(film);if(!mobilePlayback())scheduleDocsPreload(true);return;}
@@ -2930,6 +2977,9 @@ docsButton.addEventListener("click",openDocs);
 docsButton.addEventListener("pointerenter",()=>scheduleDocsPreload(true));
 docsButton.addEventListener("focus",()=>scheduleDocsPreload(true));
 function stumbleClick(event){
+ if(event?.isTrusted&&!listenRequested&&!videoExplicitlyPaused&&!scriptsOpen&&documentaryPlayer){
+  try{if(documentaryPlayer.getPlayerState()===1&&!documentaryPlayer.isMuted()&&documentaryPlayer.getVolume()>0){listenRequested=true;audioAuthorizedPlayers.add(documentaryPlayer);listen.textContent="pause";listen.setAttribute("aria-pressed","true");}}catch(e){}
+ }
  pendingWatch=false;pendingHoldSkip=false;
  if(rotationBusy||currentFilm<0){pendingMobileAction="stumble";pendingDocs=0;return;}
  if(activeProgram?.docs){resumeStumble();return;}
@@ -3271,7 +3321,7 @@ function initYouTube(){
   try{if(listenRequested)p.unMute();else p.mute();if(videoExplicitlyPaused)p.pauseVideo();else p.playVideo();}catch(e){}
  }
   documentaryPlayer=new YT.Player("documentary",{events:{onReady(event){const p=event.target;if(!active(p))return;p.setVolume(75);disableCaptions(p);if(scriptsOpen||programSeekPending)p.mute();else if(listenRequested)p.unMute();else p.mute();if(!videoExplicitlyPaused)startYTPlayback(p);if(programSeekPending)prepareProgramStart(p);},onAutoplayBlocked(event){const p=event.target;if(active(p))handleYTAutoplayBlocked(p);},onError(event){if(active(event.target)){rotationError=true;scheduleRotationUnlock();}},onApiChange(event){if(active(event.target))disableCaptions(event.target);},onStateChange(event){if(!active(event.target))return;if(event.data!==1)neverEndLastTick=null;if(event.data===1){disableCaptions(event.target);youtubePlaying(event.target);}if(event.data===0&&!videoExplicitlyPaused&&!programSeekPending){
- const current=activeFilm();if(current?.mood!==undefined){try{event.target.seekTo(0,true);event.target.playVideo();}catch(e){}}
+ const current=activeFilm();try{if(event.target.getVideoData().video_id!==current?.id)return;}catch(e2){return;}if(current?.mood!==undefined){try{event.target.seekTo(0,true);event.target.playVideo();}catch(e){}}
  else if(current?.kind){try{const target=programLivePosition(current,event.target.getDuration());if(target!==null){event.target.seekTo(target,true);event.target.playVideo();}}catch(e){}}
  else advanceAfterEnd(playerGeneration);
  }}}});
