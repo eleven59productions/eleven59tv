@@ -2050,6 +2050,7 @@ function clearOutgoingFrame(){
  clearTimeout(transitionTimer);transitionTimer=null;
  const frame=outgoingFrame,player=outgoingPlayer,vimeo=outgoingVimeo,key=outgoingKey;
  outgoingFrame=null;outgoingPlayer=null;outgoingVimeo=null;outgoingKey=0;
+ try{player?.mute();player?.pauseVideo();}catch(e){}
  if(!cacheDocOutgoing(frame,player)&&!cacheOutgoing(frame,player,key)){if(frame)frame.remove();try{if(player)player.destroy();}catch(e){}}
  if(vimeo)try{Promise.resolve(vimeo.destroy()).catch(()=>{});}catch(e){}
  if(frame?.dataset.docId)scheduleDocsPreload();
@@ -2072,8 +2073,11 @@ function newFrame(src,title,preparedFrame=null){
  }else if(old.isConnected&&(documentaryPlayer||vimeoPlayer)){
   outgoingFrame=old;outgoingPlayer=documentaryPlayer||null;outgoingVimeo=vimeoPlayer||null;outgoingKey=Number(old.dataset.viewKey)||0;
   old.id="outgoing-documentary";old.classList.add("outgoing-frame");
-  try{outgoingPlayer?.mute();outgoingPlayer?.pauseVideo();}catch(e){}
-  if(outgoingVimeo)try{Promise.resolve(outgoingVimeo.setMuted(true)).catch(()=>{});Promise.resolve(outgoingVimeo.pause()).catch(()=>{});}catch(e){}
+  // For Docs, keep the old picture moving (muted) while the new one buffers.
+  // It is paused by clearOutgoingFrame only after the actual handoff.
+  const keepPlaying=Boolean(activeFilm()?.docs);
+  try{outgoingPlayer?.mute();if(!keepPlaying)outgoingPlayer?.pauseVideo();}catch(e){}
+  if(outgoingVimeo)try{Promise.resolve(outgoingVimeo.setMuted(true)).catch(()=>{});if(!keepPlaying)Promise.resolve(outgoingVimeo.pause()).catch(()=>{});}catch(e){}
  }else old.remove();
  documentaryPlayer=null;vimeoPlayer=null;
  const frame=preparedFrame||document.createElement("iframe");
@@ -2178,7 +2182,7 @@ function discardSlot(slot){
  if(warmSlot===slot)warmSlot=null;
  if(warmSecond===slot)warmSecond=null;
  if(docStandby.get(slot.film?.id)===slot)docStandby.delete(slot.film.id);
- slot.cancelled=true;clearTimeout(slot.warmDeadline);clearInterval(slot.warmProbe);
+ slot.cancelled=true;clearTimeout(slot.warmDeadline);clearTimeout(slot.warmNext);clearInterval(slot.warmProbe);
  try{slot.player?.destroy();}catch(e){}
  slot.frame?.remove();
 }
@@ -2240,7 +2244,7 @@ function scheduleDocsPreload(immediate=false){
   // Keep two transfers in flight only while watching Docs on fast connections.
   // Stumble retains its existing priority when the viewer is in that mode.
   const budget=activeProgram?.docs&&warmDepth()>1?2:1;
-  const loading=targets.filter(f=>docStandby.has(f.id)&&!docStandby.get(f.id).buffered).length;
+  const loading=targets.filter(f=>docStandby.has(f.id)&&!docStandby.get(f.id).buffered&&performance.now()-docStandby.get(f.id).createdAt<5500).length;
   if(loading>=budget)return;
   createWarmPlayer(next,null,null,slot=>docStandby.set(next.id,slot));
   if(loading+1<budget)scheduleDocsPreload();
@@ -2275,7 +2279,7 @@ function bufferDocStandby(slot,p){
   }
   p.mute();p.pauseVideo();
  }catch(error){return;}
- clearTimeout(slot.warmDeadline);clearInterval(slot.warmProbe);slot.buffered=true;
+ clearTimeout(slot.warmDeadline);clearTimeout(slot.warmNext);clearInterval(slot.warmProbe);slot.buffered=true;
  scheduleDocsPreload(true);schedulePreload();
 }
 function createWarmPlayer(film,chosen,fingerprint,register){
@@ -2284,11 +2288,12 @@ function createWarmPlayer(film,chosen,fingerprint,register){
  frame.allow="autoplay; encrypted-media; picture-in-picture; fullscreen";frame.allowFullscreen=true;
  frame.src="https://www.youtube.com/embed/"+film.id+"?autoplay=1&mute=1&start="+film.start+"&cc_load_policy=0&playsinline=1&enablejsapi=1&origin="+encodeURIComponent(location.origin);
  document.getElementById("player").appendChild(frame);
- const slot={film,chosen,fingerprint,frame,player:null,ready:false,buffered:false,promoted:false,cancelled:false,generation:0};
+ const slot={film,chosen,fingerprint,frame,player:null,ready:false,buffered:false,promoted:false,cancelled:false,generation:0,createdAt:performance.now()};
  register(slot);
  if(film.docs){
-  slot.warmDeadline=setTimeout(()=>{if(!slot.buffered&&!slot.promoted)failDocStandby(slot);},5500);
+  slot.warmDeadline=setTimeout(()=>{if(!slot.buffered&&!slot.promoted)failDocStandby(slot);},15000);
   slot.warmProbe=setInterval(()=>{if(slot.ready)bufferDocStandby(slot,slot.player);},120);
+  slot.warmNext=setTimeout(()=>{if(!slot.buffered&&!slot.promoted&&isStandby(slot))scheduleDocsPreload(true);},5550);
  }
  const isCurrent=p=>slot.promoted&&playerBindings.get(p)===playerGeneration&&documentaryPlayer===p;
  const configure=p=>{try{p.setVolume(75);disableCaptions(p);if(listenRequested&&!videoExplicitlyPaused)p.unMute();else p.mute();if(videoExplicitlyPaused)p.pauseVideo();else p.playVideo();}catch(e){}};
@@ -2331,7 +2336,7 @@ function promoteDocs(film){
   slot.frame.classList.remove("outgoing-frame");
  }
  if(!slot||slot.film.start!==film.start||!slot.player){discardSlot(slot);return false;}
- docStandby.delete(film.id);clearTimeout(slot.warmDeadline);clearInterval(slot.warmProbe);docWarmFailures.delete(film.id);return promotePreparedSlot(slot);
+ docStandby.delete(film.id);clearTimeout(slot.warmDeadline);clearTimeout(slot.warmNext);clearInterval(slot.warmProbe);docWarmFailures.delete(film.id);return promotePreparedSlot(slot);
 }
 function promotePreparedSlot(slot){
  const film=slot.film;
@@ -2471,7 +2476,7 @@ function showNextFilm(index){
 }
 function renderActiveFilm(film){
  ++playerGeneration;videoExplicitlyPaused=false;resetNeverEndClock();vimeoPlaying=false;
- rotationError=false;lastLoopAt=0;filmTitle.textContent=film.title;filmTitle.href=film.link;documentary.title=film.title;updateViewingAvailability(film);
+ rotationError=false;lastLoopAt=0;filmTitle.textContent=film.title;filmTitle.href=film.link;updateViewingAvailability(film);
  // Docs uses the same retained-frame handoff as Stumble, including in-flight
  // player promotion. Give its following selection a head start immediately.
  if(film.docs){if(!promoteDocs(film))mountYouTube(film);scheduleDocsPreload(true);return;}
