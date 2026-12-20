@@ -438,11 +438,16 @@ body.watch-selected .links #dice{opacity:.35!important;color:#fff!important}
 #website-link{position:relative;z-index:10;margin:18px 0 0;text-align:center;font:400 12px/16px Arial,Helvetica,sans-serif;white-space:nowrap}
 #website-link a,#website-link a:link,#website-link a:visited{color:#fff!important;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;transition:color .08s ease}
 #website-link a:hover,#website-link a:focus-visible{color:#9ec5ff!important}
+#watch-availability{position:relative;z-index:10;margin:5px auto 0;text-align:center;font:400 12px/16px Arial,Helvetica,sans-serif;color:#fff;overflow-wrap:anywhere}
+#watch-availability[hidden]{display:none!important}
+#watch-availability a{color:#fff!important;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+#watch-availability a:hover,#watch-availability a:focus-visible{color:#9ec5ff!important}
+@media(max-width:430px){#watch-availability{font-size:11px;line-height:15px}}
 @media(max-width:700px){#website-link{margin-top:16px}}
 @media(max-height:460px) and (orientation:landscape){#website-link{margin-top:12px}}
 </style></head><body>
 <div class="top-bar show" id="top-bar"><button class="top-trigger ready" id="date-trigger" aria-label="Toggle horizontal movement" aria-pressed="false"></button><button class="top-trigger ready" id="location-trigger" aria-label="Toggle diagonal movement" aria-pressed="false">LOS ANGELES</button><button class="top-trigger ready" id="time-trigger" aria-label="Toggle vertical movement" aria-pressed="false"></button></div>
-<div class="center"><div class="player-home"><div class="tv-wordmark"><button class="tv-wordmark-button" type="button" aria-label="11:59: stop rotation"><span class="tv-wordmark-spinner" aria-hidden="true"><span class="tv-wordmark-face">11:59</span><span class="tv-wordmark-face back">11:59</span></span></button></div><h1 class="film-title"><a href="https://en.wikipedia.org/wiki/Frownland_(film)" target="_blank" rel="noopener noreferrer">Frownland (2007) - dir. Ronald Bronstein</a></h1><div id="player"><iframe id="documentary" title="Selected film" src="about:blank" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div><div class="links"><button type="button" id="listen" aria-pressed="false">listen</button><button type="button" id="dice" aria-label="Stumble to next film">stumble</button><button type="button" id="watch" aria-label="Watch this video until two seconds before the end" aria-pressed="false">watch</button><button type="button" id="back" aria-label="Resume previous video" disabled>back</button><button type="button" id="docs" aria-label="Docs and interviews" aria-pressed="false">docs &amp; interviews</button><button type="button" id="original-programming" aria-expanded="false" aria-controls="mood-menu">never end</button><button type="button" id="exclusive-content" aria-pressed="false">exclusive content</button></div><div id="website-link"><a href="https://eleven59.com" target="_blank" rel="noopener noreferrer">eleven59.com</a></div><div id="mood-area"><div id="mood-menu" inert aria-hidden="true"><button type="button" class="mood-arrow" id="mood-minus" aria-label="Scroll moods backward">−</button><div id="mood-viewport"><div id="mood-track"><button type="button" data-mood="0">Saturday Morning</button><button type="button" data-mood="1">Up Late</button><button type="button" data-mood="2">Date Night</button><button type="button" data-mood="3">Snow Day</button></div></div><button type="button" class="mood-arrow" id="mood-plus" aria-label="Scroll moods forward">+</button></div><div id="mood-guide" aria-hidden="true"><div class="mood-program-line"><span id="mood-now"></span><span id="mood-next"><span id="mood-next-prefix"></span><a id="mood-next-title" target="_blank" rel="noopener noreferrer"></a><span id="mood-next-unlinked"></span><span id="mood-next-suffix"></span></span></div><div id="mood-audience"><span id="mood-audience-text"></span><span class="mood-audience-label">Simulated audience · Demo</span></div></div></div><div id="channel-actions" hidden><button type="button" data-program="current">CURRENT</button><button type="button" data-program="related">RELATED</button></div><div id="channel-schedule" aria-hidden="true"><div class="schedule-inner"><div id="channel-next-up"></div><div id="channel-live-clock"></div></div></div><div id="channel-related-note" aria-hidden="true"></div><p id="listen-status" role="status" hidden></p></div></div>
+<div class="center"><div class="player-home"><div class="tv-wordmark"><button class="tv-wordmark-button" type="button" aria-label="11:59: stop rotation"><span class="tv-wordmark-spinner" aria-hidden="true"><span class="tv-wordmark-face">11:59</span><span class="tv-wordmark-face back">11:59</span></span></button></div><h1 class="film-title"><a href="https://en.wikipedia.org/wiki/Frownland_(film)" target="_blank" rel="noopener noreferrer">Frownland (2007) - dir. Ronald Bronstein</a></h1><div id="player"><iframe id="documentary" title="Selected film" src="about:blank" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div><div class="links"><button type="button" id="listen" aria-pressed="false">listen</button><button type="button" id="dice" aria-label="Stumble to next film">stumble</button><button type="button" id="watch" aria-label="Watch this video until two seconds before the end" aria-pressed="false">watch</button><button type="button" id="back" aria-label="Resume previous video" disabled>back</button><button type="button" id="docs" aria-label="Docs and interviews" aria-pressed="false">docs &amp; interviews</button><button type="button" id="original-programming" aria-expanded="false" aria-controls="mood-menu">never end</button><button type="button" id="exclusive-content" aria-pressed="false">exclusive content</button></div><div id="website-link"><a href="https://eleven59.com" target="_blank" rel="noopener noreferrer">eleven59.com</a></div><div id="watch-availability" hidden aria-live="polite"></div><div id="mood-area"><div id="mood-menu" inert aria-hidden="true"><button type="button" class="mood-arrow" id="mood-minus" aria-label="Scroll moods backward">−</button><div id="mood-viewport"><div id="mood-track"><button type="button" data-mood="0">Saturday Morning</button><button type="button" data-mood="1">Up Late</button><button type="button" data-mood="2">Date Night</button><button type="button" data-mood="3">Snow Day</button></div></div><button type="button" class="mood-arrow" id="mood-plus" aria-label="Scroll moods forward">+</button></div><div id="mood-guide" aria-hidden="true"><div class="mood-program-line"><span id="mood-now"></span><span id="mood-next"><span id="mood-next-prefix"></span><a id="mood-next-title" target="_blank" rel="noopener noreferrer"></a><span id="mood-next-unlinked"></span><span id="mood-next-suffix"></span></span></div><div id="mood-audience"><span id="mood-audience-text"></span><span class="mood-audience-label">Simulated audience · Demo</span></div></div></div><div id="channel-actions" hidden><button type="button" data-program="current">CURRENT</button><button type="button" data-program="related">RELATED</button></div><div id="channel-schedule" aria-hidden="true"><div class="schedule-inner"><div id="channel-next-up"></div><div id="channel-live-clock"></div></div></div><div id="channel-related-note" aria-hidden="true"></div><p id="listen-status" role="status" hidden></p></div></div>
 <nav id="channel-list" aria-label="Original programming channels" hidden><div class="channel-entry"><button type="button" data-channel="0" aria-pressed="false"><strong>Channel 001</strong><span>: Samir Rayani</span></button></div><div class="channel-entry"><button type="button" data-channel="1" aria-pressed="false"><strong>Channel 002</strong><span>: Kelly Patrice Brett</span></button></div><div class="channel-entry"><button type="button" data-channel="2" aria-pressed="false"><strong>Channel 003</strong><span>: Kyle Alex Brett</span></button></div><div class="channel-entry"><button type="button" data-channel="3" aria-pressed="false"><strong>Channel 004</strong><span>: Morehouse Filmmaker</span></button></div><div class="channel-entry"><button type="button" data-channel="4" aria-pressed="false"><strong>Channel 005</strong><span>: Chris Nolan</span></button></div></nav>
 <audio id="ambient" preload="none" muted></audio>
 <script>
@@ -2335,12 +2340,97 @@ function scheduleRotationUnlock(){
  },delay);
 }
 const filmTitle=document.querySelector(".film-title a");
+// U.S. full-title viewing offers; omit unverified links. Free access first,
+// then library/included subscription access, then one-off rentals by price.
+// Subscription offers assume the viewer already has that subscription.
+const availabilityCheckedAt="2026-12-19";
+const viewingOffers={
+ "7IkijbCLrYg":[{"name":"Sundance Now","url":"https://www.sundancenow.com/films/watch/medicine-for-melancholy/453af58b89bbac0f","kind":"subscription","price":0}],
+ "296679784":[{"name":"Vimeo","url":"https://vimeo.com/296679784","kind":"free","price":0},{"name":"YouTube","url":"https://www.youtube.com/watch?v=LrI4JZQCjYg","kind":"free","price":0}],
+ "3K0VVbe17hQ":[{"name":"Criterion Channel","url":"https://www.criterionchannel.com/films/qlKGISfX/frownland","kind":"subscription","price":0}],
+ "boDgkH7Yw-0":[{"name":"Kanopy","url":"https://www.kanopy.com/video/11335722","kind":"library","price":0}],
+ "FPvrKNzrSAA":[{"name":"YouTube","url":"https://www.youtube.com/watch?v=FPvrKNzrSAA","kind":"free","price":0}],
+ "e6t7MlE7hj0":[{"name":"YouTube","url":"https://www.youtube.com/watch?v=e6t7MlE7hj0","kind":"free","price":0},{"name":"Vimeo","url":"https://vimeo.com/1030918302","kind":"free","price":0}],
+ "XB401RfGMlM":[{"name":"HBO Max","url":"https://www.hbomax.com/movie/d1f54514-fef6-4793-8a65-fbaac89575ee","kind":"subscription","price":0},{"name":"Prime Video","url":"https://www.primevideo.com/detail/0LH19ZSDPDBPBF0XKNAI47K7VB","kind":"rent","price":5.99}],
+ "NiNPC6HrCCI":[{"name":"Hulu","url":"https://www.hulu.com/movie/2db66bc4-c182-4bf8-b0cb-176cda6f1ffc","kind":"subscription","price":0},{"name":"Google Play","url":"https://play.google.com/store/movies/details/Babylon?gl=US&hl=en&id=ps-K0if6GdA.P","kind":"rent","price":3.99},{"name":"Prime Video","url":"https://www.primevideo.com/detail/0O217362OJFXVQ3QTPMSY4G4YW","kind":"rent","price":3.99},{"name":"Paramount+","url":"https://www.paramountplus.com/movies/video/0k4WM1oC1EvrgIHtnLhbggnJRGjyFzCW/","kind":"subscription","price":0}],
+ "8ClNjQ2g148":[{"name":"YouTube","url":"https://www.youtube.com/watch?v=G9Rxu5uW41Q","kind":"free","price":0}],
+ "57l8OBGmu3o":[{"name":"Prime Video","url":"https://www.primevideo.com/detail/0OWK5I2ZRZW8W31YUBB5EYJCU4","kind":"rent","price":3.99}],
+ "RKOErq1-okU":[{"name":"Prime Video","url":"https://www.primevideo.com/detail/0MAS1KO91OJI71BUB3AQ2I62ME","kind":"rent","price":3.99}],
+ "g0u0oEUcasU":[{"name":"YouTube","url":"https://www.youtube.com/watch?v=g0u0oEUcasU","kind":"free","price":0},{"name":"Vimeo","url":"https://vimeo.com/23510871","kind":"free","price":0}],
+ "SXMh8WrXShw":[{"name":"Vimeo","url":"https://vimeo.com/779707745","kind":"free","price":0},{"name":"YouTube","url":"https://www.youtube.com/watch?v=-e0zu2tN2Mc","kind":"free","price":0}],
+ "rC-wPteyl6U":[{"name":"YouTube","url":"https://www.youtube.com/watch?v=rC-wPteyl6U","kind":"free","price":0},{"name":"Vimeo","url":"https://vimeo.com/57797746","kind":"free","price":0}],
+ "-5JF9Gq5tL4":[{"name":"Kanopy","url":"https://www.kanopy.com/video/113189","kind":"library","price":0},{"name":"HBO Max","url":"https://www.hbomax.com/movie/d9cf134c-799c-4796-9897-862317ed15c9","kind":"subscription","price":0},{"name":"Criterion Channel","url":"https://www.criterionchannel.com/films/nAXwtBry/richard-iii","kind":"subscription","price":0}],
+ "OqYTQB6lrQQ":[{"name":"HBO Max (Prime Video)","url":"https://www.primevideo.com/detail/0FOSBOFM68Q469SFFFGUA61858","kind":"subscription","price":0}],
+ "fij_ixfjiZE":[{"name":"Prime Video","url":"https://www.primevideo.com/detail/0IPURUGQX6RASZE0VVQ2AIXF8U","kind":"free","price":0},{"name":"Fandango at Home","url":"https://athome.fandango.com/content/browse/details/title/225629","kind":"rent","price":3.99}],
+ "h8b6nOICXXI":[{"name":"Prime Video","url":"https://www.primevideo.com/detail/0R5JLPY64WUCZD54147RLV8A3S","kind":"rent","price":3.99}],
+ "FXzGcnhmc-0":[{"name":"Pluto TV","url":"https://pluto.tv/us/movies/665f6162626cfe0013018c54/","kind":"free","price":0},{"name":"Tubi","url":"https://tubitv.com/movies/100014978/the-red-shoes","kind":"free","price":0},{"name":"HBO Max (Prime Video)","url":"https://www.primevideo.com/detail/0PQHPTOB3TWBTE3MGCNZXQL59W","kind":"subscription","price":0}],
+ "jP7DtzyGZa8":[{"name":"Prime Video","url":"https://www.primevideo.com/detail/0F70VSKTYMALRY3NKXVNW2TS70","kind":"rent","price":3.99}],
+ "Bm7zI0ksExY":[{"name":"Prime Video","url":"https://www.primevideo.com/detail/0I9MFR534T4ORSGYHGQ1V1FWM0","kind":"rent","price":3.99}],
+ "0cZ4xgid1zI":[{"name":"Fandango at Home","url":"https://athome.fandango.com/content/browse/details/title/46728","kind":"rent","price":3.99},{"name":"Prime Video","url":"https://www.primevideo.com/detail/0FWLLJJAGCXW8M90DX5XXEJJAQ","kind":"rent","price":3.99}],
+ "2QuyOf_i9O0":[{"name":"Prime Video","url":"https://www.primevideo.com/detail/0TEO8YSJOFJAM52VSKCL8OGQ2G","kind":"rent","price":3.99},{"name":"Apple TV","url":"https://tv.apple.com/us/movie/notes-on-a-scandal/umc.cmc.26vep286k8ylldqk6prx86bdy","kind":"rent","price":3.99}],
+ "n2hXvFYBuB4":[{"name":"Apple TV","url":"https://tv.apple.com/us/movie/the-tragedy-of-macbeth/umc.cmc.4wpfk1xmi22h3zyv4a10lj1tw","kind":"subscription","price":0},{"name":"Prime Video","url":"https://www.primevideo.com/detail/0R1OJ8U35F2EXVO25K206WCSAL","kind":"rent","price":3.99}],
+ "NCUcTPK6BAo":[{"name":"Pluto TV","url":"https://pluto.tv/us/movies/64499d83559c07001a11f630/","kind":"free","price":0},{"name":"Prime Video","url":"https://www.primevideo.com/detail/0H5CFN2HHWQ8RJFH8STQLBS4YX","kind":"rent","price":3.99}],
+ "jIYbJVJyEd4":[{"name":"Pluto TV","url":"https://pluto.tv/us/movies/62a129f3cb032400134dec8d/","kind":"free","price":0},{"name":"Peacock","url":"https://www.peacocktv.com/watch-online/movies/the-invitation/b49dcd1e-837b-378a-8947-eb0c2dc66766","kind":"subscription","price":0}],
+ "G4dRgqK-oWg":[{"name":"Prime Video","url":"https://www.primevideo.com/detail/0MMC7DDFR65A1FIFWEENZC9AOI","kind":"rent","price":3.99}],
+ "zCuoYjnjFFw":[{"name":"Fandango at Home","url":"https://athome.fandango.com/content/browse/details/title/2321129","kind":"free","price":0},{"name":"Prime Video","url":"https://www.primevideo.com/detail/0G0YPNDU7THV4P3A5693G4SVNY","kind":"subscription","price":0}],
+ "lT7FOjnGw1Q":[{"name":"Prime Video","url":"https://www.primevideo.com/detail/0SXLW69FZMG2MCR7L88VY365UN","kind":"rent","price":3.99}],
+ "MQeF0pqD_fc":[{"name":"Prime Video","url":"https://www.primevideo.com/detail/0TI7U2WNTZ26Q62BQ3WM9IPWME","kind":"subscription","price":0}],
+ "pb4j6mUf0t4":[{"name":"HBO Max","url":"https://www.hbomax.com/movie/276bf925-d584-4499-a6f2-5b23ca2b741e","kind":"subscription","price":0},{"name":"Criterion Channel","url":"https://www.criterionchannel.com/films/W9tz2niI/black-orpheus","kind":"subscription","price":0}],
+ "pboogWV43ig":[{"name":"Kanopy","url":"https://www.kanopy.com/video/114059","kind":"library","price":0}],
+ "UCKrBWMBB-Q":[{"name":"YouTube","url":"https://www.youtube.com/watch?v=UCKrBWMBB-Q","kind":"free","price":0}],
+ "BCJyGy6AFJo":[{"name":"Prime Video","url":"https://www.primevideo.com/detail/0JVZ1IWZRZWY9DQK1G0PE8LC6U","kind":"rent","price":3.99}],
+ "eOLVm_9UcRw":[{"name":"Criterion Channel","url":"https://www.criterionchannel.com/films/UGjdLPTK/i-am-cuba","kind":"subscription","price":0}],
+ "IejpzbxKUZE":[{"name":"Prime Video","url":"https://www.primevideo.com/detail/0P7PCSPD0G7AGL6OSW76AAQBP6","kind":"rent","price":4.99},{"name":"Fandango at Home","url":"https://athome.fandango.com/content/browse/details/title/44470","kind":"rent","price":4.99}],
+ "pCche7Po0oA":[{"name":"Vimeo","url":"https://vimeo.com/368540845","kind":"free","price":0}],
+ "zIcJkiVN0bs":[{"name":"Prime Video","url":"https://www.primevideo.com/detail/0OWK039JGCWV7FGPPF5J5M3WV7","kind":"rent","price":3.99}],
+ "PcZJjINpZwc":[{"name":"Apple TV","url":"https://tv.apple.com/us/movie/elephant/umc.cmc.39q9ehc6lpx0r70oe8iwwmt39","kind":"rent","price":3.99}],
+ "YPAb5eAU_DM":[{"name":"Howdy (Prime Video)","url":"https://www.primevideo.com/detail/0TDT0EKCQGEQ60WLHKJQR9T2C8","kind":"subscription","price":0},{"name":"Apple TV","url":"https://tv.apple.com/us/movie/synecdoche-new-york/umc.cmc.49y2389kloyk68ufg39vz4plo","kind":"rent","price":3.99}],
+ "v45gFuEsKEI":[{"name":"Fandango at Home","url":"https://athome.fandango.com/content/browse/details/title/13763","kind":"rent","price":3.99}],
+ "-vul70kTZqw":[{"name":"YouTube","url":"https://www.youtube.com/watch?v=-vul70kTZqw","kind":"free","price":0}],
+ "aNSepdhwnm8":[{"name":"YouTube","url":"https://www.youtube.com/watch?v=NfspOOfq19U","kind":"free","price":0}],
+ "qjHoedoSUXY":[{"name":"YouTube","url":"https://www.youtube.com/watch?v=qjHoedoSUXY","kind":"free","price":0}],
+ "ee8Du8FavYQ":[{"name":"HBO Max","url":"https://www.hbomax.com/show/f3ba329b-1089-44bc-a844-6177fa69930e","kind":"subscription","price":0}],
+ "2lXD0vv-ds8":[{"name":"YouTube","url":"https://www.youtube.com/watch?v=2lXD0vv-ds8","kind":"free","price":0},{"name":"Apple Music","url":"https://music.apple.com/us/music-video/never-catch-me-feat-kendrick-lamar/1347461291","kind":"subscription","price":0}],
+ "Fka4QPhSJpo":[{"name":"Pluto TV","url":"https://pluto.tv/us/movies/62a3af6d65c3040013695a32/","kind":"free","price":0},{"name":"Fandango at Home","url":"https://athome.fandango.com/content/browse/details/title/532860","kind":"rent","price":2.99}],
+ "uirBWk-qd9A":[{"name":"Prime Video","url":"https://www.primevideo.com/detail/0L1RYUC5CO756U0TLL7AY4XVBW","kind":"rent","price":3.99}],
+ "jlH1QtFuDGk":[{"name":"HBO Max","url":"https://www.hbomax.com/movie/7dc59bcb-7630-407b-b873-dfac0282f877","kind":"subscription","price":0},{"name":"Prime Video","url":"https://www.primevideo.com/detail/0LXOO3M9BCUXDWUDLYKL2KEK8K","kind":"rent","price":3.99}],
+ "kkYuar2RRtI":[{"name":"Hulu","url":"https://www.hulu.com/movie/48711e41-8e51-4b9f-a8a2-cf8805e7a1ff","kind":"subscription","price":0},{"name":"Prime Video","url":"https://www.primevideo.com/detail/0QPE334ISIPERK2BP09CD95N0S","kind":"rent","price":3.99}],
+ "p93w7MpbZRw":[{"name":"Hulu","url":"https://www.hulu.com/movie/5c0d8ed0-e42f-4ab6-90e1-065b4a6658a6","kind":"subscription","price":0},{"name":"Fandango at Home","url":"https://athome.fandango.com/content/browse/details/title/130846","kind":"rent","price":4.99},{"name":"Paramount+ (Prime Video)","url":"https://www.primevideo.com/detail/0GV6HTOZ6BJVTV3PDCJ454YO4X","kind":"subscription","price":0}],
+ "sdBzDr6p9tU":[{"name":"Tubi","url":"https://tubitv.com/movies/560805/institute-benjamenta-or-this-dream-people-call-human-life","kind":"free","price":0},{"name":"Prime Video","url":"https://www.primevideo.com/detail/0I5PQ0S7G55F63QY55J5DJXJOJ","kind":"subscription","price":0}],
+ "UKPwZqUUrQo":[{"name":"Prime Video","url":"https://www.primevideo.com/detail/0T8LEHUP13BHXLLLG9KQT2KKFQ","kind":"rent","price":3.99},{"name":"Apple TV","url":"https://tv.apple.com/us/movie/meetings-with-remarkable-men/umc.cmc.6oeckpa40kcd6x2cg2oood69v","kind":"rent","price":3.99}],
+ "SDZ454K_lBY":[{"name":"YouTube","url":"https://www.youtube.com/watch?v=SDZ454K_lBY","kind":"free","price":0}],
+ "ZW3aOdUl3e8":[{"name":"OVID","url":"https://www.ovid.tv/germany/videos/do-communists-have-better-sex","kind":"subscription","price":0},{"name":"Prime Video","url":"https://www.primevideo.com/detail/0PKR0ONVN5R3NQ67ODW9R86M0J","kind":"rent","price":2.99}],
+ "M_shBeW9IBw":[{"name":"YouTube","url":"https://www.youtube.com/watch?v=M_shBeW9IBw","kind":"free","price":0}],
+ "kLqQJq8HjlQ":[{"name":"YouTube","url":"https://www.youtube.com/watch?v=kLqQJq8HjlQ","kind":"free","price":0}],
+ "adRCcxAYiZ4":[{"name":"Qello (Prime Video)","url":"https://www.primevideo.com/detail/0IJTXWB397BHEQV6V2JRVU2L72","kind":"subscription","price":0},{"name":"Apple TV","url":"https://tv.apple.com/us/movie/beyonce-i-am-world-tour/umc.cmc.5549sc8swnozk4usxj16o2f93","kind":"rent","price":3.99}],
+ "6UZROIXUUvo":[{"name":"YouTube","url":"https://www.youtube.com/watch?v=6UZROIXUUvo","kind":"free","price":0}]
+};
+const availabilityLine=document.getElementById("watch-availability");
+function updateViewingAvailability(film){
+ const offers=viewingOffers[film?.id]||[];
+ const rank={free:0,library:1,subscription:2,rent:3,buy:4};
+ const ordered=offers.filter(o=>o.url.startsWith("https://")&&Object.hasOwn(rank,o.kind))
+  .slice().sort((a,b)=>rank[a.kind]-rank[b.kind]||a.price-b.price||a.name.localeCompare(b.name));
+ const unique=ordered.filter((o,i)=>ordered.findIndex(x=>x.name===o.name)===i).slice(0,3);
+ availabilityLine.replaceChildren();
+ availabilityLine.hidden=!unique.length;
+ if(!unique.length)return;
+ availabilityLine.append("Available: ");
+ unique.forEach((offer,i)=>{
+  if(i)availabilityLine.append(", ");
+  const link=document.createElement("a");
+  link.href=offer.url;link.target="_blank";link.rel="noopener noreferrer";link.textContent=offer.name;
+  const detail=offer.kind==="free"?"Free":offer.kind==="library"?"Free with participating library card":offer.kind==="subscription"?"Subscription required":offer.kind==="rent"?"Rent from $"+offer.price.toFixed(2):"Buy from $"+offer.price.toFixed(2);
+  link.title=detail+" · U.S. availability checked "+availabilityCheckedAt;
+  availabilityLine.append(link);
+ });
+}
 function showNextFilm(index){
  activeProgram=null;setViewingMode(false);currentFilm=index;viewKey=++playbackSerial;backFloorPending=false;viewStart=films[index].start;lastKnownPosition=viewStart;lastKnownDuration=0;programButtons.forEach(b=>b.setAttribute("aria-pressed","false"));renderActiveFilm(films[index]);
 }
 function renderActiveFilm(film){
  ++playerGeneration;videoExplicitlyPaused=false;resetNeverEndClock();vimeoPlaying=false;
- rotationError=false;lastLoopAt=0;filmTitle.textContent=film.title;filmTitle.href=film.link;documentary.title=film.title;
+ rotationError=false;lastLoopAt=0;filmTitle.textContent=film.title;filmTitle.href=film.link;documentary.title=film.title;updateViewingAvailability(film);
  // newFrame retains the previous player until the incoming video is playing.
  if(film.docs){if(!promoteDocs(film))mountYouTube(film);return;}
  if(!film.kind&&promoteWarm(film))return;
@@ -2426,7 +2516,7 @@ function restoreStumble(entry){
  const target=resumePoint(entry.position,entry.duration);
  viewStart=target;lastKnownPosition=target;lastKnownDuration=entry.duration;backFloorPending=!entry.duration;
  videoExplicitlyPaused=false;resetNeverEndClock();vimeoPlaying=false;rotationError=false;
- filmTitle.textContent=film.title;filmTitle.href=film.link;
+ filmTitle.textContent=film.title;filmTitle.href=film.link;updateViewingAvailability(film);
  let cached=backCache.get(entry.key);backCache.delete(entry.key);
  // The previous picture may still be covering the incoming video during a very fast Back click.
  if(!cached&&outgoingKey===entry.key&&outgoingPlayer){
@@ -2845,7 +2935,7 @@ async function startFilmRotation(){
  lockRotation();
  try{
  currentFilm=await selectNextFilm();viewKey=++playbackSerial;viewStart=films[currentFilm].start;lastKnownPosition=viewStart;lastKnownDuration=0;rotationError=false;
- const initialFilm=films[currentFilm];filmTitle.textContent=initialFilm.title;filmTitle.href=initialFilm.link;
+ const initialFilm=films[currentFilm];filmTitle.textContent=initialFilm.title;filmTitle.href=initialFilm.link;updateViewingAvailability(initialFilm);
  if(initialFilm.provider==="vimeo")mountVimeo(initialFilm);else mountYouTube(initialFilm);
  document.head.appendChild(youtubeApi);
  }finally{scheduleRotationUnlock();}
