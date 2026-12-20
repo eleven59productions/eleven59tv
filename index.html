@@ -3184,7 +3184,7 @@ function setScriptListenLabel(playing){
 function startScriptAmbient(){
  if(!scriptsOpen||!scriptAmbientEnabled)return;
  const generation=++scriptAmbientGeneration;
- cancelAnimationFrame(scriptFadeFrame);
+ clearTimeout(scriptFadeFrame);
  const selected=prepareScriptTrack(scriptTracks[scriptIndex]);
  const others=scriptTracks.map(t=>t.audio).filter(a=>a!==selected);
  scriptAmbientRequested=true;setScriptListenLabel(true);
@@ -3200,20 +3200,20 @@ function startScriptAmbient(){
    if(generation!==scriptAmbientGeneration||!scriptsOpen)return;
    if(mobileAudio){for(const a of others)a.pause();return;}
    const origin=performance.now(),initial=selected.volume,oldVolumes=others.map(a=>a.volume);
-   function fade(now){
+   function fade(){
     if(generation!==scriptAmbientGeneration||!scriptsOpen)return;
-    const t=Math.min(1,(now-origin)/850);
+    const t=Math.max(0,Math.min(1,(performance.now()-origin)/850));
     selected.volume=initial+(THEME_VOLUME-initial)*t;
     others.forEach((a,i)=>{a.volume=oldVolumes[i]*(1-t);});
-    if(t<1)scriptFadeFrame=requestAnimationFrame(fade);
+    if(t<1)scriptFadeFrame=setTimeout(fade,30);
     else others.forEach(a=>{a.pause();a.volume=THEME_VOLUME;});
    }
-   scriptFadeFrame=requestAnimationFrame(fade);
+   fade();
   }).catch(failed);
  }catch(e){failed();}
 }
 function stopScriptAmbient(){
- ++scriptAmbientGeneration;cancelAnimationFrame(scriptFadeFrame);scriptAmbientRequested=false;
+ ++scriptAmbientGeneration;clearTimeout(scriptFadeFrame);scriptAmbientRequested=false;
  for(const {audio} of scriptTracks){audio.pause();audio.volume=THEME_VOLUME;}
  setScriptListenLabel(false);
 }
