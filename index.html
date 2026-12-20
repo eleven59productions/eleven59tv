@@ -474,7 +474,7 @@ body.watch-selected .links #dice{opacity:.35!important;color:#fff!important}
  #script-thoughts:hover,#script-thoughts:focus-visible,#script-thoughts[aria-expanded="true"]{color:#9ec5ff!important}
  #script-thought-panel{position:absolute;left:0;top:0;bottom:0;width:min(64%,310px);box-sizing:border-box;z-index:12;display:flex;align-items:center;padding:clamp(12px,2.4vw,26px);background:rgba(20,20,20,.96);color:#fff;text-align:left;pointer-events:none;visibility:hidden;opacity:0;transform:translateX(-9px);transition:opacity .85s cubic-bezier(.22,.61,.36,1),transform .85s cubic-bezier(.22,.61,.36,1),visibility .85s;overflow:auto;}
  body.scripts-selected.thoughts-open #script-thought-panel{pointer-events:auto;visibility:visible;opacity:1;transform:translateX(0)}
- #script-thought-text{font:400 clamp(13px,1.25vw,16px)/1.65 Georgia,'Times New Roman',serif;letter-spacing:.005em;color:#fff;margin:0;transition:opacity .35s ease;overflow-wrap:break-word;max-width:100%}
+ #script-thought-text{font:400 13px/1.55 Arial,Helvetica,sans-serif;letter-spacing:0;color:#fff;margin:0;transition:opacity .35s ease;overflow-wrap:break-word;max-width:100%}
  #script-thought-text.changing{opacity:0}
  body.scripts-selected.thoughts-exterior #player{overflow:visible}
  body.scripts-selected.thoughts-exterior #script-thought-panel{left:auto;right:calc(100% + 18px);width:var(--thought-space,218px);padding:0;background:transparent}
@@ -3199,7 +3199,7 @@ function showScript(index,focus=true){
 }
 function changeScript(direction){
  if(!scriptsOpen)return;
- saveScriptPosition(scriptStates[scriptIndex]);showScript(scriptIndex+direction);if(scriptAmbientEnabled)startScriptAmbient();
+ saveScriptPosition(scriptStates[scriptIndex]);setThoughts(false);showScript(scriptIndex+direction);if(scriptAmbientEnabled)startScriptAmbient();
 }
 // Each screenplay has a separate, licensed reading soundtrack.
 let scriptAmbientEnabled=true,scriptAmbientRequested=false,scriptAmbientGeneration=0,scriptFadeFrame=0;
