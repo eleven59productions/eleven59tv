@@ -2727,7 +2727,7 @@ const filmTitle=document.querySelector(".film-title a");
 // U.S. full-title viewing offers; omit unverified links. Free access first,
 // then library/included subscription access, then one-off rentals by price.
 // Subscription offers assume the viewer already has that subscription.
-const availabilityCheckedAt="2026-12-22";
+const availabilityCheckedAt="2026-12-23";
 const viewingOffers={
  "296679784":[{"name":"Vimeo","url":"https://vimeo.com/296679784","kind":"free","price":0}],
  "c0OKikDYeDc":[{"name":"Apple TV","url":"https://tv.apple.com/us/movie/killers-of-the-flower-moon/umc.cmc.5x1fg9vferlfeutzpq6rra1zf","kind":"subscription","price":0},{"name":"Prime Video","url":"https://www.primevideo.com/detail/0G26PO4P99AD0D6SOI2HP95ER9","kind":"rent","price":3.99}],
@@ -2746,20 +2746,20 @@ const viewingOffers={
  "RKOErq1-okU":[{"name":"Prime Video","url":"https://www.primevideo.com/detail/0MAS1KO91OJI71BUB3AQ2I62ME","kind":"rent","price":3.99}],
  "rC-wPteyl6U":[{"name":"Vimeo","url":"https://vimeo.com/57797746","kind":"free","price":0}],
  "-5JF9Gq5tL4":[{"name":"Kanopy","url":"https://www.kanopy.com/video/113189?frontend=kui","kind":"library","price":0},{"name":"Criterion Channel","url":"https://www.criterionchannel.com/films/nAXwtBry/richard-iii","kind":"subscription","price":0},{"name":"HBO Max (Prime Video)","url":"https://www.primevideo.com/detail/0SSHZRYVX77CV5Z279II49FD1L?tr=us","kind":"subscription","price":0}],
- "OqYTQB6lrQQ":[{"name":"HBO Max (Prime Video)","url":"https://www.primevideo.com/detail/0FOSBOFM68Q469SFFFGUA61858","kind":"subscription","price":0}],
+ "OqYTQB6lrQQ":[{"name":"HBO Max (Prime Video)","url":"https://www.primevideo.com/detail/0FOSBOFM68Q469SFFFGUA61858","kind":"subscription","price":0},{"name":"Prime Video","url":"https://www.primevideo.com/detail/0FOSBOFM68Q469SFFFGUA61858","kind":"rent","price":3.99}],
  "fij_ixfjiZE":[{"name":"Prime Video","url":"https://www.primevideo.com/detail/0IPURUGQX6RASZE0VVQ2AIXF8U","kind":"free","price":0}],
  "h8b6nOICXXI":[{"name":"Prime Video","url":"https://www.primevideo.com/detail/0R5JLPY64WUCZD54147RLV8A3S","kind":"rent","price":3.99}],
- "FXzGcnhmc-0":[{"name":"Pluto TV","url":"https://pluto.tv/us/movies/665f6162626cfe0013018c54/","kind":"free","price":0},{"name":"Tubi","url":"https://tubitv.com/movies/100014978/the-red-shoes","kind":"free","price":0},{"name":"HBO Max (Prime Video)","url":"https://www.primevideo.com/detail/0PQHPTOB3TWBTE3MGCNZXQL59W","kind":"subscription","price":0}],
+ "FXzGcnhmc-0":[{"name":"Pluto TV","url":"https://pluto.tv/us/movies/665f6162626cfe0013018c54/","kind":"free","price":0},{"name":"Roku","url":"https://www.roku.com/whats-on/movies/the-red-shoes?id=d205f586547f539993400884a63514a8","kind":"free","price":0},{"name":"Tubi","url":"https://tubitv.com/movies/100014978/the-red-shoes","kind":"free","price":0}],
  "jP7DtzyGZa8":[{"name":"Prime Video","url":"https://www.primevideo.com/detail/0F70VSKTYMALRY3NKXVNW2TS70","kind":"rent","price":3.99}],
  "Bm7zI0ksExY":[{"name":"Netflix","url":"https://www.netflix.com/title/81555726?src=tudum&trkId=260364153","kind":"subscription","price":0},{"name":"Prime Video","url":"https://www.primevideo.com/detail/0I9MFR534T4ORSGYHGQ1V1FWM0","kind":"rent","price":3.99}],
- "0cZ4xgid1zI":[{"name":"Prime Video","url":"https://www.primevideo.com/detail/0FWLLJJAGCXW8M90DX5XXEJJAQ","kind":"rent","price":3.99}],
+ "0cZ4xgid1zI":[{"name":"Sony Pictures Core (Prime Video)","url":"https://www.primevideo.com/detail/0M65Y0XT4300IPAIWHQM8E7U6O","kind":"subscription","price":0},{"name":"Prime Video","url":"https://www.primevideo.com/detail/0FWLLJJAGCXW8M90DX5XXEJJAQ","kind":"rent","price":3.99}],
  "2QuyOf_i9O0":[{"name":"Apple TV","url":"https://tv.apple.com/us/movie/notes-on-a-scandal/umc.cmc.26vep286k8ylldqk6prx86bdy","kind":"rent","price":3.99},{"name":"Prime Video","url":"https://www.primevideo.com/detail/0TEO8YSJOFJAM52VSKCL8OGQ2G","kind":"rent","price":3.99}],
  "n2hXvFYBuB4":[{"name":"Apple TV","url":"https://tv.apple.com/us/movie/the-tragedy-of-macbeth/umc.cmc.4wpfk1xmi22h3zyv4a10lj1tw","kind":"subscription","price":0},{"name":"Prime Video","url":"https://www.primevideo.com/detail/0R1OJ8U35F2EXVO25K206WCSAL","kind":"rent","price":3.99}],
  "NCUcTPK6BAo":[{"name":"Plex","url":"https://watch.plex.tv/movie/the-green-knight-2021?supportsMentions=1&supportsPublicPosts=1&supportsUdpDiscussionUgcCards=1&supportsUdpReviewUgcCards=1","kind":"free","price":0},{"name":"Tubi","url":"https://tubitv.com/movies/100002689/the-green-knight","kind":"free","price":0},{"name":"Hoopla","url":"https://www.hoopladigital.com/movie/the-green-knight-dev-patel/16497123","kind":"library","price":0}],
- "jIYbJVJyEd4":[{"name":"Pluto TV","url":"https://pluto.tv/us/movies/62a129f3cb032400134dec8d/","kind":"free","price":0},{"name":"Tubi","url":"https://tubitv.com/movies/622282/the-invitation","kind":"free","price":0},{"name":"Peacock","url":"https://www.peacocktv.com/watch-online/movies/the-invitation/b49dcd1e-837b-378a-8947-eb0c2dc66766","kind":"subscription","price":0}],
+ "jIYbJVJyEd4":[{"name":"Pluto TV","url":"https://pluto.tv/us/movies/62a129f3cb032400134dec8d/","kind":"free","price":0},{"name":"Roku","url":"https://app.roku.com/details/5cf009c665205b33b64373e408a1ae22/la-invitacion","kind":"free","price":0},{"name":"Tubi","url":"https://tubitv.com/movies/622282/the-invitation","kind":"free","price":0}],
  "G4dRgqK-oWg":[{"name":"Kanopy","url":"https://www.kanopy.com/video/16826540?frontend=kui","kind":"library","price":0},{"name":"Prime Video","url":"https://www.primevideo.com/detail/0MMC7DDFR65A1FIFWEENZC9AOI","kind":"subscription","price":0}],
- "zCuoYjnjFFw":[{"name":"Xumo Play","url":"https://play.xumo.com/free-movies/beau-is-afraid/XM0BFLYQYP4ZKB","kind":"free","price":0},{"name":"Hoopla","url":"https://www.hoopladigital.com/movie/beau-is-afraid-joaquin-phoenix/16497118","kind":"library","price":0},{"name":"Prime Video","url":"https://www.primevideo.com/detail/0G0YPNDU7THV4P3A5693G4SVNY","kind":"subscription","price":0}],
- "lT7FOjnGw1Q":[{"name":"Prime Video","url":"https://www.primevideo.com/detail/0SXLW69FZMG2MCR7L88VY365UN","kind":"rent","price":3.99}],
+ "zCuoYjnjFFw":[{"name":"Plex","url":"https://watch.plex.tv/movie/beau-is-afraid-2023","kind":"free","price":0},{"name":"Tubi","url":"https://tubitv.com/movies/100057744/beau-is-afraid","kind":"free","price":0},{"name":"Xumo Play","url":"https://play.xumo.com/free-movies/beau-is-afraid/XM0BFLYQYP4ZKB","kind":"free","price":0}],
+ "lT7FOjnGw1Q":[{"name":"Criterion Channel","url":"https://www.criterionchannel.com/films/L89WRvCH/sexy-beast","kind":"subscription","price":0},{"name":"Prime Video","url":"https://www.primevideo.com/detail/0SXLW69FZMG2MCR7L88VY365UN","kind":"rent","price":3.99}],
  "MQeF0pqD_fc":[{"name":"Prime Video","url":"https://www.primevideo.com/detail/0TI7U2WNTZ26Q62BQ3WM9IPWME","kind":"subscription","price":0}],
  "pb4j6mUf0t4":[{"name":"Criterion Channel","url":"https://www.criterionchannel.com/films/W9tz2niI/black-orpheus","kind":"subscription","price":0}],
  "pboogWV43ig":[{"name":"Kino Film Collection","url":"https://watch.kinofilmcollection.com/videos/ganja-hess","kind":"subscription","price":0},{"name":"Prime Video","url":"https://www.primevideo.com/detail/0L32B3A1WAECGRFOLVRUP99BE8","kind":"rent","price":2.99}],
@@ -2769,12 +2769,12 @@ const viewingOffers={
  "pCche7Po0oA":[{"name":"Vimeo","url":"https://vimeo.com/368540845","kind":"free","price":0}],
  "zIcJkiVN0bs":[{"name":"Prime Video","url":"https://www.primevideo.com/detail/0OWK039JGCWV7FGPPF5J5M3WV7","kind":"rent","price":3.99}],
  "PcZJjINpZwc":[{"name":"Apple TV","url":"https://tv.apple.com/us/movie/elephant/umc.cmc.39q9ehc6lpx0r70oe8iwwmt39","kind":"rent","price":3.99}],
- "YPAb5eAU_DM":[{"name":"Howdy (Prime Video)","url":"https://www.primevideo.com/detail/0TDT0EKCQGEQ60WLHKJQR9T2C8","kind":"subscription","price":0},{"name":"Apple TV","url":"https://tv.apple.com/us/movie/synecdoche-new-york/umc.cmc.49y2389kloyk68ufg39vz4plo","kind":"rent","price":3.99}],
+ "YPAb5eAU_DM":[{"name":"Howdy (Prime Video)","url":"https://www.primevideo.com/detail/0TDT0EKCQGEQ60WLHKJQR9T2C8","kind":"subscription","price":0},{"name":"Apple TV","url":"https://tv.apple.com/us/movie/synecdoche-new-york/umc.cmc.49y2389kloyk68ufg39vz4plo","kind":"rent","price":3.99},{"name":"Prime Video","url":"https://www.primevideo.com/detail/0TDT0EKCQGEQ60WLHKJQR9T2C8","kind":"rent","price":3.99}],
  "v45gFuEsKEI":[{"name":"Prime Video","url":"https://www.primevideo.com/detail/0HSSUAZXWI99RX5USQ9K95X8DW","kind":"rent","price":3.99}],
  "ee8Du8FavYQ":[{"name":"HBO Max (Prime Video)","url":"https://www.primevideo.com/region/na/detail/0I6B2DNPMDKYBD30MERZFQ0WE8","kind":"subscription","price":0}],
  "2lXD0vv-ds8":[{"name":"YouTube","url":"https://www.youtube.com/watch?v=2lXD0vv-ds8","kind":"free","price":0},{"name":"Apple Music","url":"https://music.apple.com/us/music-video/never-catch-me-feat-kendrick-lamar/1347461291","kind":"subscription","price":0}],
  "uirBWk-qd9A":[{"name":"Kanopy","url":"https://www.kanopy.com/video/13090045?frontend=kui","kind":"library","price":0},{"name":"Paramount+","url":"https://www.paramountplus.com/movies/video/5xqVzW97ndvsCiLPV0fyP5_fVY__xvuJ/","kind":"subscription","price":0},{"name":"Prime Video","url":"https://www.primevideo.com/detail/0L1RYUC5CO756U0TLL7AY4XVBW","kind":"rent","price":3.99}],
- "jlH1QtFuDGk":[{"name":"HBO Max (Prime Video)","url":"https://www.primevideo.com/detail/0LXOO3M9BCUXDWUDLYKL2KEK8K","kind":"subscription","price":0}],
+ "jlH1QtFuDGk":[{"name":"HBO Max (Prime Video)","url":"https://www.primevideo.com/detail/0LXOO3M9BCUXDWUDLYKL2KEK8K","kind":"subscription","price":0},{"name":"Prime Video","url":"https://www.primevideo.com/detail/0LXOO3M9BCUXDWUDLYKL2KEK8K","kind":"rent","price":3.99}],
  "kkYuar2RRtI":[{"name":"Pluto TV","url":"https://pluto.tv/us/movies/58e3dadc3db51e35c614718e/","kind":"free","price":0},{"name":"Kanopy","url":"https://www.kanopy.com/en/product/13012144","kind":"library","price":0},{"name":"Paramount+","url":"https://www.paramountplus.com/movies/video/GmreDvX9oZ8lfCfwXiFsZhjR0tTEdn4Y/","kind":"subscription","price":0}],
  "p93w7MpbZRw":[{"name":"Paramount+","url":"https://www.paramountplus.com/movies/video/qj0TF24D0De_IPBRn8Y9Xthpg1GG4Vsa/","kind":"subscription","price":0}],
  "sdBzDr6p9tU":[{"name":"Prime Video","url":"https://www.primevideo.com/detail/0I5PQ0S7G55F63QY55J5DJXJOJ","kind":"free","price":0},{"name":"Tubi","url":"https://tubitv.com/movies/560805/institute-benjamenta-or-this-dream-people-call-human-life","kind":"free","price":0}],
@@ -2788,7 +2788,8 @@ const viewingOffers={
  "Fka4QPhSJpo":[{"name":"JustWatch TV","url":"https://www.justwatch.com/us/movie/under-the-skin","kind":"free","price":0},{"name":"Prime Video","url":"https://www.primevideo.com/detail/0NGCUCS63CQN5HUA8BMQSCFQ04","kind":"rent","price":3.99}],
  "j-4fUIXXql8":[{"name":"YouTube","url":"https://www.youtube.com/watch?v=j-4fUIXXql8","kind":"free","price":0}],
  "M_shBeW9IBw":[{"name":"YouTube","url":"https://www.youtube.com/watch?v=M_shBeW9IBw","kind":"free","price":0}],
- "YRVNTtyqmQA":[{"name":"Charlie Rose","url":"https://charlierose.com/videos/23311","kind":"free","price":0}]
+ "YRVNTtyqmQA":[{"name":"Charlie Rose","url":"https://charlierose.com/videos/23311","kind":"free","price":0}],
+ "8ClNjQ2g148":[{"name":"YouTube","url":"https://www.youtube.com/watch?v=G9Rxu5uW41Q","kind":"free","price":0}]
 };
 const availabilityLine=document.getElementById("watch-availability");
 function updateViewingAvailability(film){
